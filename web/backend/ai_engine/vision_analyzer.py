@@ -413,7 +413,13 @@ def get_detector():
     if not os.path.exists(model_path):
         model_path = os.path.join(backend_dir, "..", "..", "face_landmarker.task")
     base_options = python.BaseOptions(model_asset_path=model_path)
-    options = vision.FaceLandmarkerOptions(base_options=base_options, num_faces=1)
+    options = vision.FaceLandmarkerOptions(
+        base_options=base_options,
+        num_faces=1,
+        min_face_detection_confidence=0.25,
+        min_face_presence_confidence=0.25,
+        min_tracking_confidence=0.25,
+    )
     _DETECTOR_CACHE = vision.FaceLandmarker.create_from_options(options)
     return _DETECTOR_CACHE
 
