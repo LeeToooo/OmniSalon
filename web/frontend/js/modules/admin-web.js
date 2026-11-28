@@ -47,7 +47,8 @@
       billProducts: [],
       voucherCode: '',
       discountAmount: 0,
-      paymentMethod: 'VietQR' // 'VietQR' | 'Cash'
+      paymentMethod: 'VietQR', // 'VietQR' | 'Cash'
+      selectedBookingId: null
     },
 
     switchBookingSubTab(subTab) {

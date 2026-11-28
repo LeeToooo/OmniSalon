@@ -277,17 +277,58 @@ const HAIR_COLORS = {
 };
 
 // Giải quyết đường dẫn Python Vision và chạy tiến trình phân tích/ghép tóc cục bộ
+let _cachedPythonCmd = undefined;
+let _hasLoggedPythonWarning = false;
+
+function resolvePythonCommand() {
+  if (_cachedPythonCmd !== undefined) return _cachedPythonCmd;
+
+  const localAppData = process.env.LOCALAPPDATA || '';
+  const candidates = [
+    process.env.PYTHON_PATH,
+    'python3.11',
+    'python',
+    'py',
+    'python3',
+    path.join(localAppData, 'Microsoft', 'WindowsApps', 'python3.11.exe'),
+    path.join(localAppData, 'Programs', 'Python', 'Python311', 'python.exe'),
+    path.join(localAppData, 'Programs', 'Python', 'Python312', 'python.exe'),
+    path.join(localAppData, 'Programs', 'Python', 'Python310', 'python.exe'),
+    path.join(localAppData, 'Programs', 'Python', 'Python314', 'python.exe'),
+    'C:\\Python311\\python.exe',
+    'C:\\Python312\\python.exe',
+    'C:\\Python310\\python.exe',
+    'C:\\Python314\\python.exe'
+  ].filter(Boolean);
+
+  for (const cmd of candidates) {
+    try {
+      if (cmd.includes('\\') || cmd.includes('/')) {
+        if (!fs.existsSync(cmd)) continue;
+      }
+      const test = spawnSync(cmd, ['--version'], { encoding: 'utf-8', timeout: 3000 });
+      if (test && test.status === 0) {
+        _cachedPythonCmd = cmd;
+        return _cachedPythonCmd;
+      }
+    } catch (_) {}
+  }
+
+  _cachedPythonCmd = null;
+  return _cachedPythonCmd;
+}
+
 function runPythonVisionTask(args, stdinPayload, { timeoutMs = 35000, maxBufferMb = 15, label = 'Vision' } = {}) {
   try {
-    const pythonPaths = [
-      'C:\\Users\\pcx\\AppData\\Local\\Programs\\Python\\Python311\\python.exe',
-      'python',
-      'python3'
-    ];
-    let selectedPython = pythonPaths[0];
-    for (const p of pythonPaths) {
-      if (fs.existsSync(p)) { selectedPython = p; break; }
+    const selectedPython = resolvePythonCommand();
+    if (!selectedPython) {
+      if (!_hasLoggedPythonWarning) {
+        _hasLoggedPythonWarning = true;
+        console.warn('[Thông báo AI] Chưa tìm thấy môi trường Python hợp lệ trên máy để chạy mô-đun AI Vision.');
+      }
+      return null;
     }
+
     const scriptPath = path.join(__dirname, 'vision_analyzer.py');
     if (!fs.existsSync(scriptPath)) return null;
 
@@ -302,8 +343,17 @@ function runPythonVisionTask(args, stdinPayload, { timeoutMs = 35000, maxBufferM
 
     const proc = spawnSync(selectedPython, [scriptPath, ...args], spawnOpts);
     if (!proc || proc.error || !proc.stdout) {
-      if (proc?.error) console.warn(`[Python ${label} Error]:`, proc.error.message);
-      else if (proc?.status && proc.stderr) console.warn(`[Python ${label} Stderr]:`, proc.stderr.slice(-400));
+      if (proc?.error) {
+        if (!_hasLoggedPythonWarning) {
+          _hasLoggedPythonWarning = true;
+          console.warn(`[Python ${label} Error]:`, proc.error.message);
+        }
+      } else if (proc?.status && proc.stderr) {
+        if (!_hasLoggedPythonWarning) {
+          _hasLoggedPythonWarning = true;
+          console.warn(`[Python ${label} Stderr]:`, proc.stderr.slice(-300));
+        }
+      }
       return null;
     }
 

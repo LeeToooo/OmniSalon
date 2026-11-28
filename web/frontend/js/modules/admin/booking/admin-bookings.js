@@ -168,8 +168,8 @@
       let scopedStylists = (this.isBranchManager(user) && user.branchId)
         ? stylists.filter(s => s.branchId === user.branchId || s.MaChiNhanh === user.branchId)
         : (this.dispatchBranchFilter !== 'all'
-            ? stylists.filter(s => s.branchId === this.dispatchBranchFilter || s.MaChiNhanh === this.dispatchBranchFilter)
-            : (this.filterBranch !== 'all' ? stylists.filter(s => s.branchId === this.filterBranch || s.MaChiNhanh === this.filterBranch) : stylists));
+          ? stylists.filter(s => s.branchId === this.dispatchBranchFilter || s.MaChiNhanh === this.dispatchBranchFilter)
+          : (this.filterBranch !== 'all' ? stylists.filter(s => s.branchId === this.filterBranch || s.MaChiNhanh === this.filterBranch) : stylists));
       scopedStylists = scopedStylists.filter(s => !(s.role || s.ChucVu || '').toLowerCase().includes('thu ngân'));
 
       this.dispatchPage = this.dispatchPage || 1;
@@ -240,28 +240,28 @@
 
           <div class="admin-kanban-board stylist-timeline-board">
             ${pagedWorkstations.map((st, sIdx) => {
-              const globalChairNum = (this.dispatchPage - 1) * this.pageSize + sIdx + 1;
-              const statusPriority = (rawSt) => {
-                const s = (rawSt || '').toLowerCase().trim();
-                if (s === 'in_progress' || s.includes('đang phục vụ')) return 1;
-                if (s === 'waiting' || s.includes('chờ vào ghế')) return 2;
-                return 3;
-              };
-              const stBookings = workstationBookings
-                .filter(b => b.stylistId === st.id || (b.stylistName && b.stylistName.includes(st.name)))
-                .sort((a, b) => {
-                  const pDiff = statusPriority(a.status) - statusPriority(b.status);
-                  if (pDiff !== 0) return pDiff;
-                  return String(a.timeSlot || '').localeCompare(String(b.timeSlot || ''));
-                });
-              const hasInProgress = stBookings.some(b => {
-                const s = (b.status || '').toLowerCase();
-                return s === 'in_progress' || s.includes('đang phục vụ');
-              });
-              const statusClass = hasInProgress ? 'stylist-status-busy' : 'stylist-status-available';
-              const statusText = hasInProgress ? 'Đang Phục Vụ' : 'Ghế Rảnh';
+        const globalChairNum = (this.dispatchPage - 1) * this.pageSize + sIdx + 1;
+        const statusPriority = (rawSt) => {
+          const s = (rawSt || '').toLowerCase().trim();
+          if (s === 'in_progress' || s.includes('đang phục vụ')) return 1;
+          if (s === 'waiting' || s.includes('chờ vào ghế')) return 2;
+          return 3;
+        };
+        const stBookings = workstationBookings
+          .filter(b => b.stylistId === st.id || (b.stylistName && b.stylistName.includes(st.name)))
+          .sort((a, b) => {
+            const pDiff = statusPriority(a.status) - statusPriority(b.status);
+            if (pDiff !== 0) return pDiff;
+            return String(a.timeSlot || '').localeCompare(String(b.timeSlot || ''));
+          });
+        const hasInProgress = stBookings.some(b => {
+          const s = (b.status || '').toLowerCase();
+          return s === 'in_progress' || s.includes('đang phục vụ');
+        });
+        const statusClass = hasInProgress ? 'stylist-status-busy' : 'stylist-status-available';
+        const statusText = hasInProgress ? 'Đang Phục Vụ' : 'Ghế Rảnh';
 
-              return `
+        return `
                 <div class="admin-workstation-column stylist-timeline-col" id="workstation-card-${st.id}">
                   <div class="workstation-column-header stylist-col-header">
                     <img src="${st.avatar || '/DataPicture/ChanDungTho/Tho1.jpg'}" class="stylist-col-avatar" alt="${this.escapeHtml(st.name)}" onerror="this.src='/DataPicture/ChanDungTho/Tho1.jpg';">
@@ -278,22 +278,22 @@
                         Ghế đang trống ca ${SalonUtils.formatDate(workstationDate)} • Sẵn sàng nhận khách Walk-in
                       </div>
                     ` : stBookings.map(b => {
-                      const bDate = b.date || b.bookingDate;
-                      const bTime = (b.timeSlot || '00:00').trim();
-                      const isConf = (b.status || '').toLowerCase() === 'confirmed';
-                      const isWaiting = (b.status || '').toLowerCase() === 'waiting' || (b.status || '').toLowerCase() === 'chờ vào ghế';
-                      const isInProg = (b.status || '').toLowerCase() === 'in_progress';
-                      const isDone = (b.status || '').toLowerCase() === 'completed';
-                      const isNearest = (b.id === nearestBookingId);
-                      const isPast = (bDate < todayStr) || (bDate === todayStr && bTime < nowTime && isConf);
-                      const isToday = (bDate === todayStr);
+          const bDate = b.date || b.bookingDate;
+          const bTime = (b.timeSlot || '00:00').trim();
+          const isConf = (b.status || '').toLowerCase() === 'confirmed';
+          const isWaiting = (b.status || '').toLowerCase() === 'waiting' || (b.status || '').toLowerCase() === 'chờ vào ghế';
+          const isInProg = (b.status || '').toLowerCase() === 'in_progress';
+          const isDone = (b.status || '').toLowerCase() === 'completed';
+          const isNearest = (b.id === nearestBookingId);
+          const isPast = (bDate < todayStr) || (bDate === todayStr && bTime < nowTime && isConf);
+          const isToday = (bDate === todayStr);
 
-                      let cardModifierClass = '';
-                      if (isNearest) cardModifierClass = 'booking-nearest';
-                      else if (isPast) cardModifierClass = 'booking-past';
-                      else if (isToday) cardModifierClass = 'booking-today';
+          let cardModifierClass = '';
+          if (isNearest) cardModifierClass = 'booking-nearest';
+          else if (isPast) cardModifierClass = 'booking-past';
+          else if (isToday) cardModifierClass = 'booking-today';
 
-                      return `
+          return `
                         <div class="kanban-booking-card timeline-booking-card ${cardModifierClass} ${isInProg ? 'in-progress' : ''} ${isWaiting ? 'booking-waiting' : ''}" style="margin-bottom: 10px; background: var(--surface-card); border: 1.5px solid ${isNearest ? '#f59e0b' : (isInProg ? '#f59e0b' : (isWaiting ? '#f59e0b' : 'var(--border-color)'))}; border-radius: 14px; padding: ${isToday ? '16px' : '13px'};">
                           <div class="timeline-card-time" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <div style="display: flex; align-items: center; gap: 6px;">
@@ -333,24 +333,32 @@
                               </button>
                             ` : ''}
                             ${isInProg ? `
-                              <button type="button" class="btn-submit-terracotta" style="padding: 6px 12px; font-size: 11.5px; background: #10B981; border-color: #10B981; color: #fff; flex: 1;" 
+                              <button type="button" class="btn-submit-terracotta" style="padding: 6px 10px; font-size: 11.5px; background: #10B981; border-color: #10B981; color: #fff; flex: 1;" 
                                       onclick="AdminWeb.updateBookingStatus('${b.id}', 'Completed')" title="Hoàn tất ca cắt tóc">
-                                Hoàn Tất Ca Cắt
+                                Xong Ca
+                              </button>
+                              <button type="button" class="btn-submit-terracotta" style="padding: 6px 10px; font-size: 11.5px; background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 700;" 
+                                      onclick="AdminWeb.loadBookingToPos('${b.id}')" title="Nạp vào Quầy POS thu tiền">
+                                💳 POS
                               </button>
                             ` : ''}
                             ${isDone ? `
-                              <div style="font-size: 11px; color: #10B981; font-weight: 700; text-align: center; width: 100%; padding: 4px;">
-                                Đã xong ca phục vụ
+                              <div style="font-size: 11px; color: #10B981; font-weight: 700; text-align: center; width: 100%; padding: 4px; display: flex; gap: 6px; align-items: center; justify-content: center;">
+                                <span>✓ Đã xong ca</span>
+                                <button type="button" class="btn-submit-terracotta" style="padding: 3px 8px; font-size: 10.5px; background: #0284c7; border-color: #0284c7; color: #fff;" 
+                                        onclick="AdminWeb.loadBookingToPos('${b.id}')" title="Xuất hóa đơn tại Quầy POS">
+                                  💳 Xuất HĐ
+                                </button>
                               </div>
                             ` : ''}
                           </div>
                         </div>
                       `;
-                    }).join('')}
+        }).join('')}
                   </div>
                 </div>
               `;
-            }).join('')}
+      }).join('')}
           </div>
           ${this._renderPaginationControls(this.dispatchPage, dispatchTotalPages, scopedStylists.length, 'AdminWeb.setDispatchPage', 'ghế cắt / nhân viên')}
         </div>
@@ -442,24 +450,24 @@
               </thead>
               <tbody id="adminBookingsTbody">
                 ${pagedBookings.length > 0 ? pagedBookings.map(b => {
-                  const bDate = b.date || b.bookingDate;
-                  const bTime = (b.timeSlot || '00:00').trim();
-                  const statusInfo = SalonUtils.formatBookingStatus(b.status);
-                  const isConfirmed = (b.status || '').toLowerCase() === 'confirmed';
-                  const isWaiting = (b.status || '').toLowerCase() === 'waiting' || (b.status || '').toLowerCase() === 'chờ vào ghế';
-                  const isInProgress = (b.status || '').toLowerCase() === 'in_progress';
-                  const isCompleted = (b.status || '').toLowerCase() === 'completed';
-                  const isNearest = (b.id === nearestBookingId);
-                  const isPast = (bDate < todayStr) || (bDate === todayStr && bTime < nowTime && isConfirmed);
-                  const isToday = (bDate === todayStr);
+        const bDate = b.date || b.bookingDate;
+        const bTime = (b.timeSlot || '00:00').trim();
+        const statusInfo = SalonUtils.formatBookingStatus(b.status);
+        const isConfirmed = (b.status || '').toLowerCase() === 'confirmed';
+        const isWaiting = (b.status || '').toLowerCase() === 'waiting' || (b.status || '').toLowerCase() === 'chờ vào ghế';
+        const isInProgress = (b.status || '').toLowerCase() === 'in_progress';
+        const isCompleted = (b.status || '').toLowerCase() === 'completed';
+        const isNearest = (b.id === nearestBookingId);
+        const isPast = (bDate < todayStr) || (bDate === todayStr && bTime < nowTime && isConfirmed);
+        const isToday = (bDate === todayStr);
 
-                  let rowClass = '';
-                  if (isNearest) rowClass = 'booking-row-nearest';
-                  else if (isPast) rowClass = 'booking-row-past';
-                  else if (isToday) rowClass = 'booking-row-today';
-                  if (isWaiting) rowClass += ' booking-row-waiting';
+        let rowClass = '';
+        if (isNearest) rowClass = 'booking-row-nearest';
+        else if (isPast) rowClass = 'booking-row-past';
+        else if (isToday) rowClass = 'booking-row-today';
+        if (isWaiting) rowClass += ' booking-row-waiting';
 
-                  return `
+        return `
                     <tr class="${rowClass}">
                       <td style="white-space: nowrap;"><strong>${this.escapeHtml(b.bookingCode || b.id)}</strong></td>
                       <td style="font-weight: 700; white-space: nowrap;">
@@ -523,6 +531,17 @@
                                     onclick="AdminWeb.updateBookingStatus('${b.id}', 'Completed')" title="Hoàn tất ca cắt tóc">
                               Xong Ca
                             </button>
+                            <button class="btn-submit-terracotta" style="padding: 3px 8px; font-size: 10.5px; background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 700; white-space: nowrap;" 
+                                    onclick="AdminWeb.loadBookingToPos('${b.id}')" title="Nạp vào quầy POS để thu tiền">
+                              Thu Tiền
+                            </button>
+                          ` : ''}
+
+                          ${isCompleted ? `
+                            <button class="btn-submit-terracotta" style="padding: 3px 8px; font-size: 10.5px; background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 700; white-space: nowrap;" 
+                                    onclick="AdminWeb.loadBookingToPos('${b.id}')" title="Xuất hóa đơn tài chính tại Quầy POS">
+                              Xuất HĐ
+                            </button>
                           ` : ''}
 
                           <select class="table-select-filter" style="padding: 3px 6px; font-size: 10.5px; white-space: nowrap; max-width: 110px;" 
@@ -549,7 +568,7 @@
                       </td>
                     </tr>
                   `;
-                }).join('') : `
+      }).join('') : `
                   <tr>
                     <td colspan="11" style="text-align:center; padding: 32px; color: #888;">
                       Không tìm thấy lịch hẹn nào theo điều kiện lọc hiện tại.
@@ -575,14 +594,14 @@
           ${lookupResults.length > 0 ? `
             <div class="quick-search-results-box" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px;">
               ${lookupResults.map(b => {
-                const bDate = b.date || b.bookingDate;
-                const isToday = (bDate === todayStr);
-                const isTomorrow = (new Date(bDate).getDate() === new Date(todayStr).getDate() + 1);
-                const isDone = (b.status || '').toLowerCase() === 'completed';
-                const isInProg = (b.status || '').toLowerCase() === 'in_progress';
-                const isWaiting = (b.status || '').toLowerCase() === 'waiting' || (b.status || '').toLowerCase() === 'chờ vào ghế';
+        const bDate = b.date || b.bookingDate;
+        const isToday = (bDate === todayStr);
+        const isTomorrow = (new Date(bDate).getDate() === new Date(todayStr).getDate() + 1);
+        const isDone = (b.status || '').toLowerCase() === 'completed';
+        const isInProg = (b.status || '').toLowerCase() === 'in_progress';
+        const isWaiting = (b.status || '').toLowerCase() === 'waiting' || (b.status || '').toLowerCase() === 'chờ vào ghế';
 
-                return `
+        return `
                   <div class="quick-customer-card ${isToday ? 'today-card' : ''} ${isWaiting ? 'waiting-card' : ''}" style="background: var(--surface-card); border: 1.5px solid ${isToday ? '#f59e0b' : (isWaiting ? '#f59e0b' : 'var(--border-color)')}; border-radius: 12px; padding: 14px 16px;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
                       <div>
@@ -636,13 +655,23 @@
                                   onclick="AdminWeb.updateBookingStatus('${b.id}', 'Completed')">
                             Hoàn Tất Ca
                           </button>
+                          <button class="btn-submit-terracotta" style="padding: 5px 10px; font-size: 11px; background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 700;" 
+                                  onclick="AdminWeb.loadBookingToPos('${b.id}')" title="Nạp vào Quầy POS thu tiền">
+                            💳 Thu Tiền POS
+                          </button>
                         ` : ''}
-                        ${isDone ? `<span style="font-size: 12px; color: #10b981; font-weight: 700;">Đã hoàn tất</span>` : ''}
+                        ${isDone ? `
+                          <span style="font-size: 12px; color: #10b981; font-weight: 700;">Đã hoàn tất</span>
+                          <button class="btn-submit-terracotta" style="padding: 5px 10px; font-size: 11px; background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 700;" 
+                                  onclick="AdminWeb.loadBookingToPos('${b.id}')" title="Xuất hóa đơn tại Quầy POS">
+                            💳 Xuất HĐ
+                          </button>
+                        ` : ''}
                       </div>
                     </div>
                   </div>
                 `;
-              }).join('')}
+      }).join('')}
             </div>
           ` : `
             <div style="padding: 12px; background: rgba(0,0,0,0.03); border-radius: 8px; font-size: 13px; color: var(--text-secondary);">
@@ -836,17 +865,17 @@
             </label>
             <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="cancelQuickReasonGroup">
               ${[
-                'Khách báo bận ca đột xuất',
-                'Khách đổi lịch hẹn khác',
-                'Khách không đến (No-show)',
-                'Salon quá tải / Thợ bận',
-                'Lý do cá nhân'
-              ].map((r, idx) => `
+          'Khách báo bận ca đột xuất',
+          'Khách đổi lịch hẹn khác',
+          'Khách không đến (No-show)',
+          'Salon quá tải / Thợ bận',
+          'Lý do cá nhân'
+        ].map((r, idx) => `
                 <button type="button" 
                         class="quick-cancel-pill" 
-                        style="padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 20px; cursor: pointer; transition: all 0.15s; ${idx === 0 
-                          ? 'background: #ef4444; color: #fff; border: 1px solid #ef4444;' 
-                          : 'background: var(--surface-card); color: var(--text-secondary); border: 1px solid var(--border-color);'}"
+                        style="padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 20px; cursor: pointer; transition: all 0.15s; ${idx === 0
+            ? 'background: #ef4444; color: #fff; border: 1px solid #ef4444;'
+            : 'background: var(--surface-card); color: var(--text-secondary); border: 1px solid var(--border-color);'}"
                         onclick="AdminWeb.selectCancelReason(this, '${this.escapeHtml(r)}')">
                   ${this.escapeHtml(r)}
                 </button>
@@ -941,9 +970,9 @@
           ` : `
             <div class="waiting-lounge-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px;">
               ${waitingBookings.map((b, idx) => {
-                const waitTimeDisplay = b.waitingAt ? new Date(b.waitingAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : (b.timeSlot || 'Vừa đến');
+        const waitTimeDisplay = b.waitingAt ? new Date(b.waitingAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : (b.timeSlot || 'Vừa đến');
 
-                return `
+        return `
                   <div class="waiting-lounge-card" style="background: var(--surface-card, #1c1c1e); border: 1.5px solid #f59e0b; border-radius: 12px; padding: 14px 16px; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.12); position: relative;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                       <div style="display: flex; align-items: center; gap: 8px;">
@@ -983,7 +1012,7 @@
                     </div>
                   </div>
                 `;
-              }).join('')}
+      }).join('')}
             </div>
           `}
         </div>

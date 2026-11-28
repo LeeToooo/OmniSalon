@@ -53,6 +53,31 @@
       const summary = this._calculatePosSummary(pos);
       pos.discountAmount = summary.discountAmount;
 
+      // Danh sách lịch hẹn tại chi nhánh để nạp thanh toán nhanh
+      const allBranchBookings = (window.store && typeof window.store.getBookings === 'function')
+        ? window.store.getBookings(pos.branchId)
+        : (window.store?.state?.bookings || []).filter(b => (b.branchId === pos.branchId || b.MaChiNhanh === pos.branchId));
+
+      const validBookings = (allBranchBookings || []).filter(b => {
+        const st = (b.status || b.TrangThai || '').toLowerCase();
+        return !st.includes('hủy') && st !== 'cancelled';
+      }).sort((a, b) => {
+        const priority = st => {
+          const s = (st || '').toLowerCase();
+          if (s.includes('in_progress') || s.includes('đang')) return 1;
+          if (s.includes('waiting') || s.includes('chờ')) return 2;
+          if (s.includes('confirmed') || s.includes('xác nhận')) return 3;
+          if (s.includes('completed') || s.includes('hoàn thành')) return 4;
+          return 5;
+        };
+        return priority(a.status || a.TrangThai) - priority(b.status || b.TrangThai);
+      });
+
+      const selectedBooking = pos.selectedBookingId
+        ? ((allBranchBookings || []).find(b => b.id === pos.selectedBookingId || b.bookingCode === pos.selectedBookingId) ||
+          (window.store?.state?.bookings || []).find(b => b.id === pos.selectedBookingId || b.bookingCode === pos.selectedBookingId))
+        : null;
+
       return `
         <div class="pos-cashier-grid">
           <!-- CỘT TRÁI: PICKER DỊCH VỤ & SẢN PHẨM SÁP -->
@@ -96,6 +121,49 @@
                 Làm Mới Bill
               </button>
             </div>
+
+            <!-- Khối chọn nạp từ Lịch Hẹn đã đặt -->
+            ${selectedBooking ? `
+              <div style="background: rgba(16, 185, 129, 0.12); border: 1.5px solid #10b981; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <div style="min-width: 0;">
+                  <div style="font-size: 11px; font-weight: 800; color: #10b981; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
+                    <span style="display:inline-block; width:8px; height:8px; background:#10b981; border-radius:50%;"></span>
+                    Đang liên kết Lịch Hẹn: #${this.escapeHtml(selectedBooking.bookingCode || selectedBooking.id)}
+                  </div>
+                  <div style="font-size: 13.5px; font-weight: 800; color: var(--text-primary); margin-top: 2px;">
+                    ${this.escapeHtml(selectedBooking.customerName)} • ${this.escapeHtml(selectedBooking.customerPhone)}
+                  </div>
+                  <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 1px;">
+                    Giờ hẹn: <strong>${this.escapeHtml(selectedBooking.timeSlot || 'Hôm nay')}</strong> • Barber: <strong>${this.escapeHtml(selectedBooking.stylistName || 'Đã xếp')}</strong>
+                  </div>
+                </div>
+                <button type="button" class="pill-btn-outline" style="font-size: 11px; padding: 4px 8px; color: #ef4444; border-color: #fca5a5; white-space: nowrap; flex-shrink: 0;" 
+                        onclick="AdminWeb.clearPosBookingSelection()" title="Bỏ liên kết lịch hẹn này và chuyển sang khách vãng lai">
+                  ✕ Bỏ chọn
+                </button>
+              </div>
+            ` : `
+              <div style="margin-bottom: 12px; background: rgba(245, 158, 11, 0.08); border: 1.5px dashed #f59e0b; border-radius: 10px; padding: 8px 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                  <label class="sub-label" style="color: #f59e0b; font-weight: 800; margin: 0; font-size: 11.5px;">
+                    📅 Nạp Từ Lịch Hẹn Đã Đặt:
+                  </label>
+                  <span style="font-size: 11px; color: var(--text-secondary); font-weight: 700;">
+                    ${validBookings.length} lịch tại cơ sở
+                  </span>
+                </div>
+                <select class="form-control-custom" style="font-size: 12px; padding: 6px 8px; border-color: #f59e0b; font-weight: 600; cursor: pointer;" 
+                        onchange="AdminWeb.selectBookingForPos(this.value)">
+                  <option value="">-- Chọn lịch hẹn để nạp bill nhanh (hoặc nhập khách vãng lai) --</option>
+                  ${validBookings.map(b => {
+        const st = (b.status || b.TrangThai || '');
+        const isProg = st.toLowerCase().includes('in_progress') || st.toLowerCase().includes('đang');
+        const tag = isProg ? ' [⚡ Đang cắt]' : '';
+        return `<option value="${b.id}">[${this.escapeHtml(b.bookingCode || b.id)}] ${this.escapeHtml(b.timeSlot || '')} - ${this.escapeHtml(b.customerName)} (${this.escapeHtml(b.customerPhone)})${tag} - ${SalonUtils.formatCurrency(b.totalPrice)}</option>`;
+      }).join('')}
+                </select>
+              </div>
+            `}
 
             <!-- Chi nhánh & Barber phục vụ -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
@@ -338,11 +406,142 @@
     },
 
     resetPosBill() {
+      this.posState.selectedBookingId = null;
+      this.posState.customerName = '';
+      this.posState.customerPhone = '';
       this.posState.billServices = [];
       this.posState.billProducts = [];
       this.posState.voucherCode = '';
       this.posState.discountAmount = 0;
       this.refreshPosView();
+    },
+
+    clearPosBookingSelection() {
+      this.posState.selectedBookingId = null;
+      this.posState.customerName = '';
+      this.posState.customerPhone = '';
+      this.posState.billServices = [];
+      this.refreshPosView();
+      if (window.UICommon) window.UICommon.showToast('Đã bỏ chọn lịch hẹn, chuyển sang chế độ Khách Vãng Lai!', 'info');
+    },
+
+    selectBookingForPos(bookingId, shouldRefresh = true) {
+      if (!bookingId) {
+        this.clearPosBookingSelection();
+        return;
+      }
+
+      const allBookings = (window.store && typeof window.store.getBookings === 'function')
+        ? window.store.getBookings()
+        : (window.store?.state?.bookings || []);
+      const b = allBookings.find(x => x.id === bookingId || x.bookingCode === bookingId) ||
+        (window.store && typeof window.store.getBookingByPhoneOrId === 'function' ? window.store.getBookingByPhoneOrId(bookingId) : null);
+
+      if (!b) {
+        if (window.UICommon) window.UICommon.showToast('Không tìm thấy thông tin lịch hẹn #' + bookingId, 'error');
+        return;
+      }
+
+      const pos = this.posState;
+      pos.selectedBookingId = b.id;
+      pos.customerName = b.customerName || '';
+      pos.customerPhone = b.customerPhone || '';
+      if (b.branchId) pos.branchId = b.branchId;
+      if (b.stylistId) pos.selectedStylistId = b.stylistId;
+
+      // Nạp danh sách dịch vụ / combo từ lịch hẹn vào bill
+      const allServices = (window.store && window.store.getServices ? window.store.getServices() : []) || [];
+      const allCombos = (window.store && window.store.getCombos ? window.store.getCombos() : []) || [];
+      const allOfferings = (window.store && window.store.getAllOfferings ? window.store.getAllOfferings() : []).concat(allServices).concat(allCombos);
+
+      const findOffering = (idOrName) => {
+        if (!idOrName) return null;
+        const clean = String(idOrName).trim().toLowerCase();
+        return allOfferings.find(item => (item.id && item.id.toLowerCase() === clean) ||
+          (item.name && item.name.toLowerCase() === clean) ||
+          (item.TenDichVu && item.TenDichVu.toLowerCase() === clean) ||
+          (item.TenCombo && item.TenCombo.toLowerCase() === clean));
+      };
+
+      let loadedServices = [];
+      if (Array.isArray(b.servicesList) && b.servicesList.length > 0) {
+        b.servicesList.forEach(sItem => {
+          const rawId = typeof sItem === 'object' ? (sItem.id || sItem.serviceId || sItem.comboId || sItem.name) : sItem;
+          const matched = findOffering(rawId);
+          if (matched) {
+            loadedServices.push({
+              id: matched.id,
+              serviceId: matched.comboId ? null : matched.id,
+              comboId: matched.comboId || null,
+              name: matched.name || matched.TenDichVu || matched.TenCombo,
+              price: Number(matched.price || (typeof sItem === 'object' ? sItem.price : 0) || 0),
+              duration: matched.duration || 45
+            });
+          } else {
+            const sName = typeof sItem === 'string' ? sItem : (sItem.name || sItem.TenDichVu || 'Dịch vụ');
+            const sPrice = typeof sItem === 'object' && sItem.price ? Number(sItem.price) : (Number(b.totalPrice || 100000) / b.servicesList.length);
+            loadedServices.push({
+              id: (typeof sItem === 'object' && sItem.id) ? sItem.id : 'DV01',
+              name: sName,
+              price: Math.round(sPrice || 100000),
+              duration: 45
+            });
+          }
+        });
+      } else if (Array.isArray(b.serviceIds) && b.serviceIds.length > 0) {
+        b.serviceIds.forEach(sid => {
+          const matched = findOffering(sid);
+          if (matched) {
+            loadedServices.push({
+              id: matched.id,
+              serviceId: matched.comboId ? null : matched.id,
+              comboId: matched.comboId || null,
+              name: matched.name || matched.TenDichVu || matched.TenCombo,
+              price: Number(matched.price || 0),
+              duration: matched.duration || 45
+            });
+          }
+        });
+      } else if (b.comboId) {
+        const matched = findOffering(b.comboId);
+        loadedServices.push({
+          id: matched ? matched.id : b.comboId,
+          comboId: b.comboId,
+          name: matched ? (matched.name || matched.TenCombo) : (b.serviceName || 'Gói Combo VIP'),
+          price: matched ? Number(matched.price || 0) : Number(b.totalPrice || 250000),
+          duration: 60
+        });
+      } else if (b.serviceId) {
+        const matched = findOffering(b.serviceId);
+        loadedServices.push({
+          id: matched ? matched.id : b.serviceId,
+          serviceId: b.serviceId,
+          name: matched ? (matched.name || matched.TenDichVu) : (b.serviceName || 'Dịch vụ làm tóc'),
+          price: matched ? Number(matched.price || 0) : Number(b.totalPrice || 100000),
+          duration: 45
+        });
+      } else if (b.serviceName) {
+        const matched = findOffering(b.serviceName);
+        loadedServices.push({
+          id: matched ? matched.id : 'DV01',
+          name: matched ? (matched.name || matched.TenDichVu) : b.serviceName,
+          price: matched ? Number(matched.price || 0) : Number(b.totalPrice || 100000),
+          duration: 45
+        });
+      }
+
+      pos.billServices = loadedServices;
+
+      if (shouldRefresh) {
+        this.refreshPosView();
+        if (window.UICommon) window.UICommon.showToast(`Đã nạp lịch hẹn #${b.bookingCode || b.id} của khách ${b.customerName} vào Quầy POS!`, 'success');
+      }
+    },
+
+    loadBookingToPos(bookingId) {
+      if (!bookingId) return;
+      this.selectBookingForPos(bookingId, false);
+      this.switchAdminSubTab('pos');
     },
 
     removePosVoucher() {
@@ -475,6 +674,7 @@
         const stylistName = chosenStylist ? chosenStylist.name : 'Master Barber Chuyên Nghiệp';
 
         const posOrder = await window.store.createPosOrder({
+          bookingId: pos.selectedBookingId || null,
           branchId: pos.branchId,
           stylistId: pos.selectedStylistId || null,
           stylistName: stylistName,
@@ -498,9 +698,9 @@
       const realCode = order.orderCode || order.id || 'POS';
       const orderTotal = Number(order.totalAmount) || 0;
       const isVietQR = order.paymentMethod === 'VietQR_Transfer' ||
-                       order.paymentMethod === 'VietQR' ||
-                       String(order.paymentMethod || '').toLowerCase().includes('qr') ||
-                       String(order.paymentMethod || '').toLowerCase().includes('vietqr');
+        order.paymentMethod === 'VietQR' ||
+        String(order.paymentMethod || '').toLowerCase().includes('qr') ||
+        String(order.paymentMethod || '').toLowerCase().includes('vietqr');
       const vietQrUrl = this._buildVietQrUrl(orderTotal, 'THANHTOAN ' + realCode);
       const paymentDisplay = isVietQR ? 'Quét Mã VietQR (Chuyển khoản Napas)' : 'Tiền Mặt Tại Quầy';
 

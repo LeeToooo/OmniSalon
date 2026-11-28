@@ -719,6 +719,7 @@
       if (typeof fetch === 'undefined') return;
       try {
         const payload = {
+          bookingId: posOrder.bookingId || posOrder.MaLichHen || null,
           customerId: posOrder.userId || null,
           customerName: posOrder.customerName,
           customerPhone: posOrder.customerPhone,
@@ -744,7 +745,10 @@
             this.createInvoice({
               id: data.invoice.id,
               MaHoaDon: data.invoice.id,
+              bookingId: posOrder.bookingId || posOrder.MaLichHen || null,
+              MaLichHen: posOrder.bookingId || posOrder.MaLichHen || null,
               customerId: posOrder.userId,
+              customerName: posOrder.customerName,
               branchId: posOrder.branchId,
               totalAmount: posOrder.totalAmount,
               serviceTotal: posOrder.serviceTotal,
@@ -3415,6 +3419,8 @@
         id: orderCode,
         orderCode,
         MaHoaDon: orderCode,
+        bookingId: posData.bookingId || null,
+        MaLichHen: posData.bookingId || null,
         userId: posData.userId || null,
         branchId: posData.branchId,
         orderType: 'POS_COUNTER',
@@ -3437,6 +3443,34 @@
 
       if (!this.state.orders) this.state.orders = [];
       this.state.orders.unshift(posOrder);
+
+      // Nếu hóa đơn POS thanh toán cho lịch hẹn, tự động hoàn thành ca hẹn
+      if (posData.bookingId) {
+        this.updateBookingStatus(posData.bookingId, 'Completed');
+      }
+
+      // Đảm bảo tạo hóa đơn ngay trong state.invoices để phản ánh tức thì
+      if (!this.state.invoices) this.state.invoices = [];
+      const alreadyHasInv = this.state.invoices.some(inv => inv.id === orderCode || inv.MaHoaDon === orderCode);
+      if (!alreadyHasInv) {
+        this.createInvoice({
+          id: orderCode,
+          MaHoaDon: orderCode,
+          bookingId: posOrder.bookingId,
+          MaLichHen: posOrder.bookingId,
+          customerId: posOrder.userId,
+          customerName: posOrder.customerName,
+          branchId: posOrder.branchId,
+          totalAmount: posOrder.totalAmount,
+          serviceTotal: subtotal,
+          productTotal: 0,
+          TrangThai: 'Đã thanh toán',
+          MaSoHoaDon: orderCode,
+          services: posOrder.services || [],
+          items: posOrder.items || [],
+          products: posOrder.items || []
+        });
+      }
 
       this.logAudit('POS_CHECKOUT', `Hóa đơn quầy: #${orderCode}`, `Thu ngân xuất đơn: ${SalonUtils.formatCurrency(posOrder.totalAmount)}`);
       this.saveState();

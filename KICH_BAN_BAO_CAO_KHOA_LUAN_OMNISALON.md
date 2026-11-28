@@ -126,6 +126,26 @@
 
 ### SLIDE 9
 
+> **🗣️ LỜI THOẠI BÁO CÁO (Đỗ Đình Đô trình bày):**
+> 
+> *"Sau khi đã khảo sát và chuẩn hóa 3 quy trình hoạt động thực tế, nhóm tiến hành mô hình hóa ở mức nghiệp vụ kinh doanh thông qua **Sơ đồ Use Case Nghiệp vụ (Business Use Case Diagram)** như trên màn hình.*
+> 
+> *Khác với Use Case hệ thống phần mềm, Use Case nghiệp vụ tập trung mô tả sự tương tác giữa con người và quy trình kinh doanh của salon trong đời sống thực tế trước khi tin học hóa. Sơ đồ gồm **05 tác nhân chính** và **09 Use Cases nghiệp vụ cốt lõi**:*
+> 
+> 1. *Thứ nhất là tác nhân **Khách hàng**: Trực tiếp tham gia vào 2 nghiệp vụ chính là `Đặt Lịch Hẹn` và `Thanh Toán`.*
+> 2. *Thứ hai là tác nhân **Lễ tân**: Chịu trách nhiệm trực tiếp với `Quản Lý Khách Hàng` và `Quản Lý Lịch Hẹn`. Đặc biệt, Use Case `Quản Lý Lịch Hẹn` có mối quan hệ `<<include>>` với `Đặt Lịch Hẹn` — bởi vì khi lễ tân tiếp nhận và xếp lịch cho khách tại quầy thì quy trình đặt lịch hẹn cũng được bao gồm và thực thi.*
+> 3. *Thứ ba là tác nhân **Quản lý (Chủ salon)**: Nhóm đã thiết lập quan hệ kế thừa (Generalization) — Quản lý kế thừa toàn bộ quyền hạn nghiệp vụ của Lễ tân, đồng thời thực thi 4 nghiệp vụ quản trị cấp cao gồm: `Quản Lý Nhân Viên`, `Quản Lý Dịch Vụ và Bảng Giá`, `Quản Lý Sản Phẩm` và xem `Báo Cáo Doanh Thu`.*
+> 4. *Thứ tư là **Nhân viên Stylist**: Thợ tạo mẫu tham gia tra cứu `Quản Lý Sản Phẩm` để tư vấn loại sáp, thuốc nhuộm phù hợp cho chất tóc của khách, và đồng thời cùng tham gia vào quy trình `Quản Lý Tồn Kho` khi đề xuất xuất vật tư hóa chất phục vụ làm dịch vụ.*
+> 5. *Và thứ năm là tác nhân bên ngoài — **Nhà Cung Cấp Sản Phẩm**: Tương tác trực tiếp với quy trình `Quản Lý Tồn Kho` thông qua việc giao hàng theo đơn đặt và đối soát phiếu nhập kho.*
+> 
+> *Bên cạnh đó, mối quan hệ giữa `Đặt Lịch Hẹn` và `Thanh Toán` được liên kết qua quan hệ `<<extend>>`, thể hiện rằng nghiệp vụ thanh toán đặt cọc là một nhánh mở rộng tùy chọn khi khách hàng có nhu cầu trả trước giữ chỗ.*
+> 
+> *Từ bức tranh tổng thể của 9 Use Cases nghiệp vụ này, nhóm đã tiến hành tin học hóa và phân rã thành **Sơ đồ Use Case Hệ Thống** với 20 chức năng phần mềm chi tiết ở slide tiếp theo."*
+
+---
+
+### SLIDE 10
+
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
 > *"Trên màn hình là **Sơ đồ Use Case tổng quát** của toàn bộ hệ sinh thái OmniSalon.*
@@ -137,7 +157,7 @@
 
 ---
 
-### SLIDE 10
+### SLIDE 11
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -149,7 +169,7 @@
 
 ---
 
-### SLIDE 11
+### SLIDE 12
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -165,7 +185,7 @@
 
 ---
 
-### SLIDE 12
+### SLIDE 13
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -180,7 +200,7 @@
 
 ---
 
-### SLIDE 13
+### SLIDE 14
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -197,7 +217,7 @@
 
 ---
 
-### SLIDE 14
+### SLIDE 15
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -211,7 +231,7 @@
 
 ---
 
-### SLIDE 15
+### SLIDE 16
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -228,7 +248,7 @@
 
 ---
 
-### SLIDE 16
+### SLIDE 17
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -238,7 +258,7 @@
 
 ---
 
-### SLIDE 17
+### SLIDE 18
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -252,7 +272,7 @@
 
 ---
 
-### SLIDE 18
+### SLIDE 19
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -273,7 +293,7 @@
 
 ---
 
-### SLIDE 19
+### SLIDE 20
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -286,7 +306,7 @@
 
 ---
 
-### SLIDE 20
+### SLIDE 21
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -297,7 +317,7 @@
 
 ---
 
-### SLIDE 21
+### SLIDE 22
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -309,7 +329,7 @@
 
 ---
 
-### SLIDE 22
+### SLIDE 23
 
 > **🗣️ LỜI THOẠI BÁO CÁO:**
 > 
@@ -334,7 +354,7 @@
 
 ---
 
-### SLIDE 23
+### SLIDE 24
 
 > **🗣️ LỜI THOẠI CHUYỂN TIẾP SANG DEMO:**
 > 
@@ -363,7 +383,7 @@
 
 ---
 
-### SLIDE 24
+### SLIDE 25
 > **🗣️ LỜI THOẠI KẾT THÚC:**
 > 
 > *"Kính thưa Quý Thầy Cô trong Hội đồng, phần báo cáo khóa luận tốt nghiệp của nhóm chúng em đến đây là kết thúc.*
