@@ -50,27 +50,29 @@ class SalonService {
     final descStr = (json['description'] ?? json['MoTa'] ?? '').toString();
 
     String resolvedCat = rawCat;
-    if (resolvedCat.isEmpty || resolvedCat == 'Cắt & Tạo Kiểu') {
-      final combined = '$nameStr $descStr'.toLowerCase();
-      if (isVipCombo) {
-        resolvedCat = 'Combo VIP';
-      } else if (combined.contains('uốn') ||
-          combined.contains('nhuộm') ||
-          combined.contains('tẩy')) {
-        resolvedCat = 'Uốn & Nhuộm';
-      } else if (combined.contains('râu') ||
-          combined.contains('cạo mặt') ||
-          combined.contains('ráy tai') ||
-          combined.contains('facial') ||
-          combined.contains('dưỡng sinh') ||
-          combined.contains('gội') ||
-          combined.contains('massage') ||
-          combined.contains('phục hồi') ||
-          combined.contains('chăm sóc')) {
-        resolvedCat = 'Dưỡng Sinh & Râu';
-      } else {
-        resolvedCat = 'Cắt & Tạo Kiểu';
-      }
+    final combined = '$nameStr $descStr $rawCat'.toLowerCase();
+
+    if (isVipCombo || combined.contains('combo')) {
+      resolvedCat = 'Combo VIP';
+    } else if (combined.contains('uốn') ||
+        combined.contains('nhuộm') ||
+        combined.contains('tẩy') ||
+        combined.contains('perm') ||
+        combined.contains('color')) {
+      resolvedCat = 'Uốn & Nhuộm';
+    } else if (combined.contains('râu') ||
+        combined.contains('cạo mặt') ||
+        combined.contains('ráy tai') ||
+        combined.contains('facial') ||
+        combined.contains('dưỡng sinh') ||
+        combined.contains('gội') ||
+        combined.contains('massage') ||
+        combined.contains('phục hồi') ||
+        combined.contains('chăm sóc') ||
+        combined.contains('spa')) {
+      resolvedCat = 'Dưỡng Sinh & Râu';
+    } else {
+      resolvedCat = 'Cắt & Tạo Kiểu';
     }
 
     return SalonService(

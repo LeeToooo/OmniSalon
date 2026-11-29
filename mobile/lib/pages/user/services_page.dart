@@ -9,8 +9,9 @@ import 'package:omni_salon_mobile/components/editorial_image.dart';
 
 class ServicesScreen extends StatefulWidget {
   final void Function({String? serviceId, String? stylistId, String? branchId})? onNavigateToBooking;
+  final bool isActive;
 
-  const ServicesScreen({super.key, this.onNavigateToBooking});
+  const ServicesScreen({super.key, this.onNavigateToBooking, this.isActive = false});
 
   // Modal xem chi tiết dịch vụ dùng chung cho cả Services Screen và Home Screen
   static void showServiceDetailModal(
@@ -465,6 +466,14 @@ class _ServicesScreenState extends State<ServicesScreen> with SingleTickerProvid
     _loadData();
   }
 
+  @override
+  void didUpdateWidget(covariant ServicesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _loadData();
+    }
+  }
+
   void _onThemeChanged() {
     if (mounted) setState(() {});
   }
@@ -515,14 +524,30 @@ class _ServicesScreenState extends State<ServicesScreen> with SingleTickerProvid
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'BẢNG GIÁ & ĐỘI NGŨ',
-                          style: AppTheme.labelUppercase(fontSize: 11, color: AppTheme.accentGold),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'DỊCH VỤ & THỢ TẠO MẪU',
-                          style: AppTheme.headingLarge(fontSize: 26),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'BẢNG GIÁ & ĐỘI NGŨ',
+                                  style: AppTheme.labelUppercase(fontSize: 11, color: AppTheme.accentGold),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'DỊCH VỤ & THỢ TẠO MẪU',
+                                  style: AppTheme.headingLarge(fontSize: 26),
+                                ),
+                              ],
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.refresh_rounded, color: AppTheme.accentGold, size: 24),
+                              tooltip: 'Làm mới danh sách',
+                              onPressed: _loadData,
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 16),
 
@@ -687,21 +712,35 @@ class _ServicesScreenState extends State<ServicesScreen> with SingleTickerProvid
         const SizedBox(height: 6),
 
         Expanded(
-          child: filtered.isEmpty
-              ? Center(
-                  child: Text(
-                    'Không tìm thấy dịch vụ phù hợp',
-                    style: AppTheme.bodyMedium(color: AppTheme.textSecondary),
+          child: RefreshIndicator(
+            color: AppTheme.accentGold,
+            backgroundColor: AppTheme.surfaceCard,
+            onRefresh: _loadData,
+            child: filtered.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(
+                        height: 200,
+                        child: Center(
+                          child: Text(
+                            'Không tìm thấy dịch vụ phù hợp',
+                            style: AppTheme.bodyMedium(color: AppTheme.textSecondary),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final s = filtered[index];
+                      return _buildDetailedServiceCard(s);
+                    },
                   ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final s = filtered[index];
-                    return _buildDetailedServiceCard(s);
-                  },
-                ),
+          ),
         ),
       ],
     );
@@ -875,26 +914,39 @@ class _ServicesScreenState extends State<ServicesScreen> with SingleTickerProvid
         ),
 
         Expanded(
-          child: filtered.isEmpty
-              ? Center(
-                  child: Text(
-                    'Không tìm thấy thợ phù hợp',
-                    style: AppTheme.bodyMedium(color: AppTheme.textSecondary),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final barber = filtered[index];
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceCard,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppTheme.borderColor),
+          child: RefreshIndicator(
+            color: AppTheme.accentGold,
+            backgroundColor: AppTheme.surfaceCard,
+            onRefresh: _loadData,
+            child: filtered.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(
+                        height: 200,
+                        child: Center(
+                          child: Text(
+                            'Không tìm thấy thợ phù hợp',
+                            style: AppTheme.bodyMedium(color: AppTheme.textSecondary),
+                          ),
+                        ),
                       ),
-                      child: Padding(
+                    ],
+                  )
+                : ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final barber = filtered[index];
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceCard,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.borderColor),
+                        ),
+                        child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Row(
                           children: [
@@ -968,6 +1020,7 @@ class _ServicesScreenState extends State<ServicesScreen> with SingleTickerProvid
                     );
                   },
                 ),
+          ),
         ),
       ],
     );

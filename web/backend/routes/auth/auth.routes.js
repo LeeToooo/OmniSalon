@@ -561,10 +561,10 @@ async function handleAuthRoutes(req, res, ctx) {
           return true;
         }
 
-        // Tự động nâng cấp mật khẩu legacy sang scrypt khi đăng nhập hợp lệ
-        if (!String(u.MatKhau || '').startsWith('scrypt$')) {
-          await querySql('UPDATE TaiKhoan SET MatKhau = ? WHERE MaTaiKhoan = ?', [hashPassword(pass), u.MaTaiKhoan]).catch(() => {});
-        }
+        // Giữ nguyên mật khẩu plain text theo yêu cầu của hệ thống (không tự động băm scrypt khi đăng nhập)
+        // if (!String(u.MatKhau || '').startsWith('scrypt$')) {
+        //   await querySql('UPDATE TaiKhoan SET MatKhau = ? WHERE MaTaiKhoan = ?', [hashPassword(pass), u.MaTaiKhoan]).catch(() => {});
+        // }
 
         const sysRole = resolveUserRole(u);
         const displayName = u.HoTenNV || u.HoTenKH || u.TenDangNhap;

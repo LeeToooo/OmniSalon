@@ -138,7 +138,27 @@
         }
       }
 
-      if (!this.bookingState.branchId) this.bookingState.branchId = 'CN01';
+      const allBranches = (window.store && typeof window.store.getBranches === 'function')
+        ? window.store.getBranches()
+        : (window.INITIAL_SALON_DATA?.branches || []);
+      const isBranchActive = (bId) => {
+        const b = allBranches.find(x => String(x.id || x.MaChiNhanh) === String(bId));
+        if (!b) return false;
+        const s = String(b.status || b.TrangThai || '').trim().toLowerCase();
+        return !s.includes('nghỉ') && !s.includes('đóng') && !s.includes('ngưng') && !s.includes('closed');
+      };
+
+      if (!this.bookingState.branchId || !isBranchActive(this.bookingState.branchId)) {
+        const firstActive = allBranches.find(b => isBranchActive(b.id));
+        if (firstActive) {
+          this.bookingState.branchId = firstActive.id;
+        } else if (!this.bookingState.branchId) {
+          this.bookingState.branchId = 'CN01';
+        }
+      }
+
+      const currentSelectedBranch = allBranches.find(x => String(x.id || x.MaChiNhanh) === String(this.bookingState.branchId));
+      const isCurrentBranchSuspended = !isBranchActive(this.bookingState.branchId);
 
       if (user) {
         if (!this.bookingState.customerName) this.bookingState.customerName = user.name || user.fullName || '';
@@ -193,6 +213,16 @@
               ${this.renderBranchOptionsHTML()}
             </select>
           </div>
+
+          ${isCurrentBranchSuspended ? `
+            <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid #ef4444; border-radius: 8px; padding: 14px 20px; margin-bottom: 24px; color: #f87171; display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600;">
+              <span style="font-size: 20px;">⚠️</span>
+              <div>
+                <strong>Chi nhánh [${currentSelectedBranch?.name || this.bookingState.branchId}] hiện đang TẠM NGHỈ.</strong>
+                <div style="font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-top: 2px;">Cơ sở này tạm ngưng nhận lịch hẹn mới. Quý khách vui lòng chọn chi nhánh khác ở ô phía trên để tiếp tục.</div>
+              </div>
+            </div>
+          ` : ''}
 
           <!-- BỐ CỤC 4 BƯỚC ĐẶT LỊCH LIÊN HOÀN (CASCADING) -->
           <div class="booking-cascading-container" style="display: flex; flex-direction: column; gap: 20px;">
@@ -489,6 +519,17 @@
     },
 
     changeBranch(branchId) {
+      const branches = (window.store && typeof window.store.getBranches === 'function')
+        ? window.store.getBranches()
+        : [];
+      const branch = branches.find(b => String(b.id || b.MaChiNhanh) === String(branchId));
+      const bStatus = String(branch?.status || branch?.TrangThai || '').trim().toLowerCase();
+      if (bStatus.includes('nghỉ') || bStatus.includes('đóng') || bStatus.includes('ngưng') || bStatus.includes('closed')) {
+        if (window.UICommon && typeof window.UICommon.showToast === 'function') {
+          window.UICommon.showToast(`Chi nhánh [${branch?.name || branchId}] hiện đang tạm nghỉ, không thể nhận lịch hẹn. Vui lòng chọn chi nhánh khác!`, 'warning');
+        }
+        return;
+      }
       this.bookingState.branchId = branchId;
       this.bookingState.stylistId = '';
       this.hasChosenStylist = false;
@@ -596,11 +637,16 @@
       const branches = (window.store && typeof window.store.getBranches === 'function')
         ? window.store.getBranches()
         : (window.INITIAL_SALON_DATA?.branches || []);
-      return branches.map(b => `
-        <option value="${b.id}" ${this.bookingState.branchId === b.id ? 'selected' : ''}>
-          ${(b.TenChiNhanh || b.name).replace(/[–—]/g, '-').split('-')[0].trim()}
-        </option>
-      `).join('');
+      return branches.map(b => {
+        const bStatus = String(b.status || b.TrangThai || '').trim().toLowerCase();
+        const isSuspended = bStatus.includes('nghỉ') || bStatus.includes('đóng') || bStatus.includes('ngưng') || bStatus.includes('closed');
+        const bName = (b.TenChiNhanh || b.name).replace(/[–—]/g, '-').split('-')[0].trim();
+        return `
+          <option value="${b.id}" ${this.bookingState.branchId === b.id ? 'selected' : ''} ${isSuspended ? 'disabled style="color: #ef4444; background: rgba(239,68,68,0.1);"' : ''}>
+            ${bName} ${isSuspended ? '— [TẠM NGHỈ]' : ''}
+          </option>
+        `;
+      }).join('');
     },
 
     // THẺ DỊCH VỤ TRỰC QUAN
@@ -1194,6 +1240,14 @@
       const rawName = (this.bookingState.customerName || (user ? (user.fullName || user.name) : '')).trim();
       const phone = (this.bookingState.customerPhone || (user ? user.phone : '')).trim();
       const calc = this.getTotalCalculations();
+
+      const branches = (window.store && typeof window.store.getBranches === 'function') ? window.store.getBranches() : [];
+      const curBranch = branches.find(b => String(b.id || b.MaChiNhanh) === String(this.bookingState.branchId));
+      const curBranchStatus = String(curBranch?.status || curBranch?.TrangThai || '').trim().toLowerCase();
+      if (curBranchStatus.includes('nghỉ') || curBranchStatus.includes('đóng') || curBranchStatus.includes('ngưng') || curBranchStatus.includes('closed')) {
+        if (window.UICommon) window.UICommon.showToast(`Chi nhánh [${curBranch?.name || this.bookingState.branchId}] hiện đang tạm nghỉ, không thể nhận lịch hẹn. Quý khách vui lòng chọn chi nhánh khác!`, 'warning');
+        return;
+      }
 
       if (calc.count === 0) {
         if (window.UICommon && typeof window.UICommon.showToast === 'function') {

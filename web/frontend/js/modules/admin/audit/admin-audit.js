@@ -1320,15 +1320,25 @@
       // 3. Phân hệ hóa đơn & thu tiền (Invoices)
       if (subType === 'invoices') {
         const filtered = invoices.filter(inv => {
+          const code = String(inv.id || inv.MaHoaDon || '').trim();
+          const ord = String(inv.orderCode || inv.MaDonHang || '').trim();
+          if (/FUNC|IDEM|TEST/i.test(code) || /FUNC|IDEM|TEST/i.test(ord) || code === 'HD22' || code === 'HD23') return false;
           const isPaid = this._isInvoicePaid(inv);
           if (this.auditPaymentStatusFilter === 'paid' && !isPaid) return false;
           if (this.auditPaymentStatusFilter === 'pending' && isPaid) return false;
           if (!q) return true;
-          const code = (inv.id || inv.MaHoaDon || '').toLowerCase();
+          const cLower = code.toLowerCase();
           const cust = (inv.customerName || inv.TenKhachHang || '').toLowerCase();
           const branch = (inv.branchName || inv.MaChiNhanh || '').toLowerCase();
           const method = (inv.paymentMethod || inv.PhuongThucThanhToan || '').toLowerCase();
-          return code.includes(q) || cust.includes(q) || branch.includes(q) || method.includes(q);
+          return cLower.includes(q) || cust.includes(q) || branch.includes(q) || method.includes(q);
+        }).sort((a, b) => {
+          const timeA = new Date(a.createdDate || a.NgayLap || a.createdAt || 0).getTime();
+          const timeB = new Date(b.createdDate || b.NgayLap || b.createdAt || 0).getTime();
+          if (timeB !== timeA) return timeB - timeA;
+          const numA = parseInt(String(a.id || a.MaHoaDon || '').replace(/\D/g, '') || '0', 10);
+          const numB = parseInt(String(b.id || b.MaHoaDon || '').replace(/\D/g, '') || '0', 10);
+          return numB - numA;
         });
 
         const totalPages = Math.max(1, Math.ceil(filtered.length / this.pageSize));
@@ -1483,6 +1493,8 @@
       if (subType === 'orders') {
         const orderList = orders || [];
         let filtered = orderList.filter(o => {
+          const code = String(o.id || o.orderCode || o.MaDonHang || '').trim();
+          if (/FUNC|IDEM|TEST/i.test(code)) return false;
           if (this.auditOrderStatusFilter && this.auditOrderStatusFilter !== 'all') {
             const rawSt = (o.orderStatus || o.status || o.TrangThai || '').toLowerCase();
             if (this.auditOrderStatusFilter === 'pending' && !rawSt.includes('chờ') && rawSt !== 'pending') return false;
@@ -1492,11 +1504,18 @@
             if (this.auditOrderStatusFilter === 'cancelled' && !rawSt.includes('hủy') && rawSt !== 'cancelled') return false;
           }
           if (!q) return true;
-          const code = (o.id || o.orderCode || o.MaDonHang || '').toLowerCase();
+          const cLower = code.toLowerCase();
           const cust = (o.customerName || '').toLowerCase();
           const phone = (o.customerPhone || '').toLowerCase();
           const paySt = (o.paymentStatus || o.TrangThai || '').toLowerCase();
-          return code.includes(q) || cust.includes(q) || phone.includes(q) || paySt.includes(q);
+          return cLower.includes(q) || cust.includes(q) || phone.includes(q) || paySt.includes(q);
+        }).sort((a, b) => {
+          const timeA = new Date(a.date || a.createdAt || a.NgayDat || 0).getTime();
+          const timeB = new Date(b.date || b.createdAt || b.NgayDat || 0).getTime();
+          if (timeB !== timeA) return timeB - timeA;
+          const numA = parseInt(String(a.id || a.orderCode || a.MaDonHang || '').replace(/\D/g, '') || '0', 10);
+          const numB = parseInt(String(b.id || b.orderCode || b.MaDonHang || '').replace(/\D/g, '') || '0', 10);
+          return numB - numA;
         });
 
         const totalPages = Math.max(1, Math.ceil(filtered.length / this.pageSize));

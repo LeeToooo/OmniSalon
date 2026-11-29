@@ -17,6 +17,7 @@ class BookingScreen extends StatefulWidget {
   final String? preselectedBranchId;
   final String? preselectedServiceId;
   final String? preselectedStylistId;
+  final bool isActive;
 
   const BookingScreen({
     super.key,
@@ -24,6 +25,7 @@ class BookingScreen extends StatefulWidget {
     this.preselectedBranchId,
     this.preselectedServiceId,
     this.preselectedStylistId,
+    this.isActive = false,
   });
 
   @override
@@ -119,6 +121,9 @@ class _BookingScreenState extends State<BookingScreen> {
   @override
   void didUpdateWidget(covariant BookingScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _loadData();
+    }
     if (widget.preselectedStylistId != oldWidget.preselectedStylistId ||
         widget.preselectedBranchId != oldWidget.preselectedBranchId ||
         widget.preselectedServiceId != oldWidget.preselectedServiceId) {
@@ -131,8 +136,10 @@ class _BookingScreenState extends State<BookingScreen> {
       final targetBranchId = widget.preselectedBranchId ?? _selectedStylist?.branchId;
       if (targetBranchId != null && targetBranchId.isNotEmpty) {
         final b = _branches.where((item) => item.id.toUpperCase() == targetBranchId.toUpperCase()).firstOrNull;
-        if (b != null) {
+        if (b != null && b.isOpen) {
           _selectedBranch = b;
+        } else if (_selectedBranch == null || !_selectedBranch!.isOpen) {
+          _selectedBranch = _branches.where((item) => item.isOpen).firstOrNull ?? b;
         }
       }
       if (widget.preselectedServiceId != null && widget.preselectedServiceId!.isNotEmpty) {
@@ -163,21 +170,20 @@ class _BookingScreenState extends State<BookingScreen> {
         }
       }
 
-      // 2. Khởi tạo chi nhánh: Ưu tiên preselectedBranchId hoặc chi nhánh của thợ đã chọn
+      // 2. Khởi tạo chi nhánh: Ưu tiên preselectedBranchId hoặc chi nhánh của thợ đã chọn (nhưng phải đang hoạt động)
       final targetBranchId = widget.preselectedBranchId ?? _selectedStylist?.branchId;
+      Branch? candidateBranch;
       if (targetBranchId != null && targetBranchId.isNotEmpty) {
-        final b = branches.where((item) => item.id.toUpperCase() == targetBranchId.toUpperCase()).firstOrNull;
-        if (b != null) {
-          _selectedBranch = b;
-        } else if (widget.initialBranch != null) {
-          _selectedBranch = widget.initialBranch;
-        } else if (branches.isNotEmpty) {
-          _selectedBranch = branches.first;
-        }
-      } else if (widget.initialBranch != null) {
-        _selectedBranch = widget.initialBranch;
-      } else if (branches.isNotEmpty) {
-        _selectedBranch = branches.first;
+        candidateBranch = branches.where((item) => item.id.toUpperCase() == targetBranchId.toUpperCase()).firstOrNull;
+      }
+      if (candidateBranch == null && widget.initialBranch != null) {
+        candidateBranch = widget.initialBranch;
+      }
+
+      if (candidateBranch != null && candidateBranch.isOpen) {
+        _selectedBranch = candidateBranch;
+      } else {
+        _selectedBranch = branches.where((item) => item.isOpen).firstOrNull ?? candidateBranch ?? (branches.isNotEmpty ? branches.first : null);
       }
 
       if (widget.preselectedServiceId != null && widget.preselectedServiceId!.isNotEmpty) {
@@ -284,6 +290,12 @@ class _BookingScreenState extends State<BookingScreen> {
 
     if (_selectedBranch == null) {
       _showStepWarning('Vui lòng chọn chi nhánh salon');
+      setState(() => _currentStep = 0);
+      return;
+    }
+
+    if (!_selectedBranch!.isOpen) {
+      _showStepWarning('Chi nhánh "${_selectedBranch!.name}" hiện đang tạm nghỉ, ngưng nhận lịch hẹn! Vui lòng chọn một chi nhánh đang hoạt động.');
       setState(() => _currentStep = 0);
       return;
     }
@@ -730,8 +742,24 @@ class _BookingScreenState extends State<BookingScreen> {
         const SizedBox(height: 14),
         ..._branches.map((b) {
           final isSelected = _selectedBranch?.id == b.id;
+          final isSuspended = !b.isOpen;
           return GestureDetector(
             onTap: () {
+              if (isSuspended) {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Chi nhánh "${b.name}" hiện đang tạm nghỉ, ngưng nhận lịch hẹn! Vui lòng chọn chi nhánh khác.',
+                      style: AppTheme.bodySmall(color: Colors.white),
+                    ),
+                    backgroundColor: Colors.red.shade800,
+                    behavior: SnackBarBehavior.floating,
+                    duration: const Duration(seconds: 3),
+                  ),
+                );
+                return;
+              }
               setState(() {
                 _selectedBranch = b;
                 if (_selectedStylist != null && _selectedStylist!.branchId != b.id) {
@@ -740,47 +768,75 @@ class _BookingScreenState extends State<BookingScreen> {
               });
               _loadAvailableSlots();
             },
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceCard,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isSelected ? AppTheme.accentGold : AppTheme.borderColor,
-                  width: isSelected ? 1.5 : 1,
+            child: Opacity(
+              opacity: isSuspended ? 0.6 : 1.0,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceCard,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isSuspended
+                        ? Colors.red.shade900.withValues(alpha: 0.4)
+                        : (isSelected ? AppTheme.accentGold : AppTheme.borderColor),
+                    width: isSelected ? 1.5 : 1,
+                  ),
                 ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox(
-                        width: 76,
-                        height: 76,
-                        child: EditorialImage(imageUrl: b.image, fit: BoxFit.cover),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          width: 76,
+                          height: 76,
+                          child: EditorialImage(imageUrl: b.image, fit: BoxFit.cover),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(b.name, style: AppTheme.headingSmall(fontSize: 16)),
-                          const SizedBox(height: 4),
-                          Text(b.address, style: AppTheme.bodySmall(color: AppTheme.textSecondary), maxLines: 2),
-                          const SizedBox(height: 4),
-                          Text('Giờ mở cửa: ${b.hours}', style: AppTheme.bodySmall(fontSize: 11, color: AppTheme.textMuted)),
-                        ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(b.name, style: AppTheme.headingSmall(fontSize: 16)),
+                            if (isSuspended) ...[
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.shade900.withValues(alpha: 0.9),
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: Colors.redAccent, width: 0.8),
+                                ),
+                                child: const Text(
+                                  'TẠM NGHỈ · NGƯNG NHẬN LỊCH',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 4),
+                            Text(b.address, style: AppTheme.bodySmall(color: AppTheme.textSecondary), maxLines: 2),
+                            const SizedBox(height: 4),
+                            Text('Giờ mở cửa: ${b.hours}', style: AppTheme.bodySmall(fontSize: 11, color: AppTheme.textMuted)),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      isSelected ? Icons.check_circle_rounded : Icons.radio_button_off_rounded,
-                      color: isSelected ? AppTheme.accentGold : AppTheme.textMuted,
-                      size: 22,
-                    ),
-                  ],
+                      Icon(
+                        isSuspended
+                            ? Icons.block
+                            : (isSelected ? Icons.check_circle_rounded : Icons.radio_button_off_rounded),
+                        color: isSuspended
+                            ? Colors.red.shade400
+                            : (isSelected ? AppTheme.accentGold : AppTheme.textMuted),
+                        size: 22,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -803,7 +859,21 @@ class _BookingScreenState extends State<BookingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('2. Chọn gói dịch vụ', style: AppTheme.headingSmall(fontSize: 20)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text('2. Chọn gói dịch vụ', style: AppTheme.headingSmall(fontSize: 20)),
+            IconButton(
+              icon: const Icon(Icons.refresh_rounded, color: AppTheme.accentGold, size: 22),
+              tooltip: 'Làm mới danh sách dịch vụ',
+              onPressed: () async {
+                final services = await ApiService.fetchServices();
+                if (mounted) setState(() => _services = services);
+              },
+            ),
+          ],
+        ),
         const SizedBox(height: 14),
 
         // Thanh tìm kiếm dịch vụ
@@ -1603,7 +1673,7 @@ class _BookingScreenState extends State<BookingScreen> {
   bool _isStepValid() {
     switch (_currentStep) {
       case 0:
-        return _selectedBranch != null;
+        return _selectedBranch != null && _selectedBranch!.isOpen;
       case 1:
         return _selectedServiceIds.isNotEmpty;
       case 2:
@@ -1658,6 +1728,10 @@ class _BookingScreenState extends State<BookingScreen> {
                             _showStepWarning('Vui lòng chọn chi nhánh salon để tiếp tục!');
                             return;
                           }
+                          if (!_selectedBranch!.isOpen) {
+                            _showStepWarning('Chi nhánh "${_selectedBranch!.name}" hiện đang tạm nghỉ, ngưng nhận lịch hẹn! Vui lòng chọn một chi nhánh đang hoạt động.');
+                            return;
+                          }
                         } else if (_currentStep == 1) {
                           if (_selectedServiceIds.isEmpty) {
                             _showStepWarning('Vui lòng chọn ít nhất 1 gói dịch vụ để tiếp tục!');
@@ -1683,6 +1757,11 @@ class _BookingScreenState extends State<BookingScreen> {
 
                         if (_currentStep < 4) {
                           setState(() => _currentStep++);
+                          if (_currentStep == 1) {
+                            ApiService.fetchServices().then((s) {
+                              if (mounted && s.isNotEmpty) setState(() => _services = s);
+                            });
+                          }
                           if (_currentStep == 3) {
                             _loadAvailableSlots();
                           }

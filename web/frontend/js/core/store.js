@@ -262,15 +262,35 @@
             if (ord) dbOrderIds.add(ord);
           });
 
+          // Chỉ giữ lại những hóa đơn cục bộ pending tạm thời (chưa được cấp mã SQL chính thức)
+          // Tuyệt đối không giữ lại các hóa đơn có mã test hoặc mã HD\d+ đã bị xóa khỏi CSDL SQL
           const localPendingInvoices = (this.state.invoices || []).filter(localInv => {
             const lId = String(localInv.id || localInv.MaHoaDon || '').trim();
             const lOrd = String(localInv.MaDonHang || localInv.orderCode || '').trim();
+            if (/FUNC|IDEM|TEST/i.test(lId) || /FUNC|IDEM|TEST/i.test(lOrd) || lId === 'HD22' || lId === 'HD23') return false;
             if (dbInvIds.has(lId)) return false;
             if (lOrd && dbOrderIds.has(lOrd)) return false;
-            return Boolean(lId);
+            // Nếu là mã chuẩn SQL (HD + số như HD22, HD23) mà DB không có -> đã bị xóa khỏi SQL -> bỏ luôn
+            if (/^HD\d+$/i.test(lId)) return false;
+            return Boolean(lId && (localInv.isPendingSync || lId.startsWith('HD-ORD-') || lId.startsWith('TEMP-')));
           });
 
-          const mergedInvoices = [...localPendingInvoices, ...db.invoices];
+          // Luôn sắp xếp hóa đơn theo thời gian mới nhất lên đầu, sau đó theo số ID hóa đơn giảm dần (HD40 -> HD39 -> HD38...)
+          const mergedInvoices = [...localPendingInvoices, ...db.invoices]
+            .filter(inv => {
+              const iId = String(inv.id || inv.MaHoaDon || '').trim();
+              const iOrd = String(inv.MaDonHang || inv.orderCode || '').trim();
+              return !(/FUNC|IDEM|TEST/i.test(iId) || /FUNC|IDEM|TEST/i.test(iOrd) || iId === 'HD22' || iId === 'HD23');
+            })
+            .sort((a, b) => {
+              const timeA = new Date(a.createdDate || a.NgayLap || a.createdAt || 0).getTime();
+              const timeB = new Date(b.createdDate || b.NgayLap || b.createdAt || 0).getTime();
+              if (timeB !== timeA) return timeB - timeA;
+              const numA = parseInt(String(a.id || a.MaHoaDon || '').replace(/\D/g, '') || '0', 10);
+              const numB = parseInt(String(b.id || b.MaHoaDon || '').replace(/\D/g, '') || '0', 10);
+              return numB - numA;
+            });
+
           if (!this.state.invoices || JSON.stringify(this.state.invoices) !== JSON.stringify(mergedInvoices)) {
             this.state.invoices = mergedInvoices;
             changed = true;
@@ -1200,14 +1220,23 @@
         this.state.currentUser = null;
       }
 
-      // Sanitize: strip leading '#' from order/invoice IDs in localStorage cache
+      // Sanitize: strip leading '#' from order/invoice IDs in localStorage cache, purge test records
       const stripHash = (s) => typeof s === 'string' ? s.replace(/^#+/, '') : s;
       if (Array.isArray(this.state.orders)) {
+        this.state.orders = this.state.orders.filter(o => {
+          const id = String(o.id || o.orderCode || o.MaDonHang || '').trim();
+          return !(/FUNC|IDEM/i.test(id));
+        });
         this.state.orders.forEach(o => {
           o.id = stripHash(o.id); o.orderCode = stripHash(o.orderCode); o.MaDonHang = stripHash(o.MaDonHang);
         });
       }
       if (Array.isArray(this.state.invoices)) {
+        this.state.invoices = this.state.invoices.filter(inv => {
+          const id = String(inv.id || inv.MaHoaDon || '').trim();
+          const ord = String(inv.MaDonHang || inv.orderCode || '').trim();
+          return !(/FUNC|IDEM/i.test(id) || /FUNC|IDEM/i.test(ord) || id === 'HD22' || id === 'HD23');
+        });
         this.state.invoices.forEach(inv => {
           inv.id = stripHash(inv.id); inv.MaHoaDon = stripHash(inv.MaHoaDon);
           inv.branchId = stripHash(inv.branchId); inv.MaChiNhanh = stripHash(inv.MaChiNhanh);
@@ -2071,7 +2100,16 @@
       const booking = (this.state.bookings || []).find(b => b.id === bookingId || b.bookingCode === bookingId);
       if (!booking) return false;
 
-      const oldStatus = booking.status;
+      const oldStatus = (booking.status || '').toLowerCase().trim();
+      // BẢO TOÀN DỮ LIỆU: Khi đã ở trạng thái Đã hoàn thành hoặc Đã hủy, không cho phép sửa đổi sang trạng thái khác nữa
+      const isOldFinal = oldStatus === 'completed' || oldStatus === 'hoàn thành' || oldStatus === 'đã hoàn thành' ||
+                         oldStatus === 'cancelled' || oldStatus === 'đã hủy' || oldStatus === 'hủy ca hẹn';
+      if (isOldFinal) {
+        console.warn(`[Store] Lịch hẹn #${bookingId} đã ở trạng thái kết thúc [${booking.status}], không thể thay đổi trạng thái nữa!`);
+        return false;
+      }
+
+      const rawOldStatus = booking.status;
       booking.status = newStatus;
 
       if (newStatus === 'Waiting' || newStatus === 'waiting' || newStatus === 'Chờ vào ghế') {
@@ -2097,7 +2135,7 @@
         booking.TrangThai = 'Đã xác nhận';
       }
 
-      this.logAudit('UPDATE_BOOKING_STATUS', `Lịch: ${booking.bookingCode || booking.id}`, `Chuyển trạng thái: ${oldStatus} -> ${newStatus}`);
+      this.logAudit('UPDATE_BOOKING_STATUS', `Lịch: ${booking.bookingCode || booking.id}`, `Chuyển trạng thái: ${rawOldStatus} -> ${newStatus}`);
       this.saveState();
       await this.syncBookingStatusToLiveServer(booking.id, newStatus, extraData);
       return true;
@@ -2114,6 +2152,12 @@
     async checkinBookingEarlyToday(bookingId) {
       const b = (this.state.bookings || []).find(x => x.id === bookingId || x.bookingCode === bookingId);
       if (!b) return false;
+      const oldSt = (b.status || '').toLowerCase().trim();
+      if (oldSt === 'completed' || oldSt === 'hoàn thành' || oldSt === 'đã hoàn thành' ||
+          oldSt === 'cancelled' || oldSt === 'đã hủy' || oldSt === 'hủy ca hẹn') {
+        console.warn(`[Store] Lịch hẹn #${bookingId} đã ở trạng thái kết thúc [${b.status}], không thể chuyển sang làm sớm!`);
+        return false;
+      }
       const today = new Date();
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, '0');
@@ -2143,6 +2187,12 @@
     async checkinWaitingEarlyToday(bookingId) {
       const b = (this.state.bookings || []).find(x => x.id === bookingId || x.bookingCode === bookingId);
       if (!b) return false;
+      const oldSt = (b.status || '').toLowerCase().trim();
+      if (oldSt === 'completed' || oldSt === 'hoàn thành' || oldSt === 'đã hoàn thành' ||
+          oldSt === 'cancelled' || oldSt === 'đã hủy' || oldSt === 'hủy ca hẹn') {
+        console.warn(`[Store] Lịch hẹn #${bookingId} đã ở trạng thái kết thúc [${b.status}], không thể chuyển sang chờ ghế!`);
+        return false;
+      }
       const today = new Date();
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, '0');
@@ -3547,8 +3597,23 @@
       return newInvoice;
     }
 
-    getInvoices() {
-      return this.state.invoices || [];
+    getInvoices(branchId = null) {
+      let list = (this.state.invoices || []).filter(inv => {
+        const id = String(inv.id || inv.MaHoaDon || '').trim();
+        const ord = String(inv.MaDonHang || inv.orderCode || '').trim();
+        if (/FUNC|IDEM|TEST/i.test(id) || /FUNC|IDEM|TEST/i.test(ord) || id === 'HD22' || id === 'HD23') return false;
+        return true;
+      });
+      list = [...list].sort((a, b) => {
+        const timeA = new Date(a.createdDate || a.NgayLap || a.createdAt || 0).getTime();
+        const timeB = new Date(b.createdDate || b.NgayLap || b.createdAt || 0).getTime();
+        if (timeB !== timeA) return timeB - timeA;
+        const numA = parseInt(String(a.id || a.MaHoaDon || '').replace(/\D/g, '') || '0', 10);
+        const numB = parseInt(String(b.id || b.MaHoaDon || '').replace(/\D/g, '') || '0', 10);
+        return numB - numA;
+      });
+      if (!branchId || String(branchId).toLowerCase() === 'all') return list;
+      return list.filter(inv => inv.branchId === branchId || inv.MaChiNhanh === branchId);
     }
 
     getInvoiceById(invoiceId) {
@@ -4268,7 +4333,20 @@
     }
 
     getInvoices(branchId = null) {
-      const list = this.state.invoices || [];
+      let list = (this.state.invoices || []).filter(inv => {
+        const id = String(inv.id || inv.MaHoaDon || '').trim();
+        const ord = String(inv.MaDonHang || inv.orderCode || '').trim();
+        if (/FUNC|IDEM|TEST/i.test(id) || /FUNC|IDEM|TEST/i.test(ord) || id === 'HD22' || id === 'HD23') return false;
+        return true;
+      });
+      list = [...list].sort((a, b) => {
+        const timeA = new Date(a.createdDate || a.NgayLap || a.createdAt || 0).getTime();
+        const timeB = new Date(b.createdDate || b.NgayLap || b.createdAt || 0).getTime();
+        if (timeB !== timeA) return timeB - timeA;
+        const numA = parseInt(String(a.id || a.MaHoaDon || '').replace(/\D/g, '') || '0', 10);
+        const numB = parseInt(String(b.id || b.MaHoaDon || '').replace(/\D/g, '') || '0', 10);
+        return numB - numA;
+      });
       if (!branchId || String(branchId).toLowerCase() === 'all') return list;
       return list.filter(inv => inv.branchId === branchId || inv.MaChiNhanh === branchId);
     }

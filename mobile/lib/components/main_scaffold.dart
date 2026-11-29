@@ -120,8 +120,10 @@ class MainScaffoldState extends State<MainScaffold> {
     final list = await ApiService.fetchBranches();
     if (!mounted) return;
     setState(() {
-      if (list.isNotEmpty && _selectedBranch == null) {
-        _selectedBranch = list.first;
+      if (list.isNotEmpty) {
+        if (_selectedBranch == null || !_selectedBranch!.isOpen) {
+          _selectedBranch = list.firstWhere((b) => b.isOpen, orElse: () => list.first);
+        }
       }
     });
   }
@@ -199,9 +201,11 @@ class MainScaffoldState extends State<MainScaffold> {
         onNavigateToBooking: navigateToBooking,
       ),
       ServicesScreen(
+        isActive: _currentIndex == 1,
         onNavigateToBooking: navigateToBooking,
       ),
       BookingScreen(
+        isActive: _currentIndex == 2,
         initialBranch: _selectedBranch,
         preselectedBranchId: _preselectedBranchId,
         preselectedServiceId: _preselectedServiceId,

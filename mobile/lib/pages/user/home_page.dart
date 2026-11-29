@@ -839,20 +839,61 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: AppTheme.surfaceCard,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.borderColor),
+        border: Border.all(
+          color: b.isOpen ? AppTheme.borderColor : Colors.red.shade900.withValues(alpha: 0.5),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
-            child: SizedBox(
-              width: double.infinity,
-              height: 120,
-              child: EditorialImage(
-                imageUrl: b.image,
-                fit: BoxFit.cover,
-              ),
+            child: Stack(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  height: 120,
+                  child: EditorialImage(
+                    imageUrl: b.image,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: b.isOpen
+                          ? AppTheme.charcoal.withValues(alpha: 0.85)
+                          : const Color(0xFFDC2626),
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: b.isOpen ? AppTheme.accentGold.withValues(alpha: 0.5) : const Color(0xFFEF4444),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          b.isOpen ? Icons.access_time_filled : Icons.pause_circle_filled,
+                          size: 11,
+                          color: b.isOpen ? AppTheme.accentGold : Colors.white,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          b.isOpen ? b.hours : 'TẠM NGHỈ',
+                          style: AppTheme.bodySmall(
+                            color: b.isOpen ? AppTheme.textPrimary : Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -860,9 +901,32 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  b.name,
-                  style: AppTheme.headingSmall(fontSize: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        b.name,
+                        style: AppTheme.headingSmall(fontSize: 16),
+                      ),
+                    ),
+                    if (!b.isOpen)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade900.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: Colors.red.shade700, width: 0.8),
+                        ),
+                        child: Text(
+                          'Ngưng nhận lịch',
+                          style: AppTheme.bodySmall(
+                            color: Colors.red.shade300,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Row(

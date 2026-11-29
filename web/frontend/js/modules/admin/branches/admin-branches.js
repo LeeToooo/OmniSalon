@@ -590,7 +590,7 @@
                     </div>
 
                     <div class="branch-actions-row" style="padding-top: 10px; opacity: 0.85; gap: 8px;">
-                      <button type="button" class="branch-book-btn" style="height: 34px; font-size: 12px; font-weight: 700;">
+                      <button type="button" id="branchPreviewBookBtn" class="branch-book-btn" style="height: 34px; font-size: 12px; font-weight: 700;">
                         Đặt Lịch Hẹn
                       </button>
                       <button type="button" class="branch-map-btn" style="height: 34px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); border-radius: 8px;">
@@ -923,12 +923,27 @@
 
       const hoursBadgeEl = document.getElementById('branchPreviewHoursBadge');
       const statusBox = document.getElementById('branchPreviewStatusBox');
+      const bookBtn = document.getElementById('branchPreviewBookBtn');
       if (status === 'Tạm nghỉ') {
-        if (hoursBadgeEl) hoursBadgeEl.textContent = `Tạm nghỉ · Mở lúc ${openTime}`;
+        if (hoursBadgeEl) hoursBadgeEl.textContent = 'Tạm nghỉ · Ngưng nhận lịch';
         if (statusBox) statusBox.className = 'branch-status-floating status-closed';
+        if (bookBtn) {
+          bookBtn.textContent = 'Tạm Nghỉ';
+          bookBtn.style.opacity = '0.5';
+          bookBtn.style.background = 'rgba(255,255,255,0.08)';
+          bookBtn.style.color = 'var(--text-muted, #71717a)';
+          bookBtn.style.cursor = 'not-allowed';
+        }
       } else {
         if (hoursBadgeEl) hoursBadgeEl.textContent = `Đang mở cửa · Đóng lúc ${closeTime}`;
         if (statusBox) statusBox.className = 'branch-status-floating status-open';
+        if (bookBtn) {
+          bookBtn.textContent = 'Đặt Lịch Hẹn';
+          bookBtn.style.opacity = '1';
+          bookBtn.style.background = 'var(--brand-accent, #C59B27)';
+          bookBtn.style.color = '#141413';
+          bookBtn.style.cursor = 'default';
+        }
       }
 
       const phoneEl = document.getElementById('branchPreviewPhoneVal');

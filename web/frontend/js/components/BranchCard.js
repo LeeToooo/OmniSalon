@@ -3,8 +3,19 @@
   'use strict';
 
   const BranchCard = {
-    // Chuẩn hoá trạng thái mở cửa theo thời gian thực
-    getOperatingStatus(hoursString) {
+    // Chuẩn hoá trạng thái mở cửa theo thời gian thực và trạng thái hoạt động
+    getOperatingStatus(hoursString, branchStatus) {
+      const rawStatusStr = String(branchStatus || '').trim().toLowerCase();
+      if (rawStatusStr.includes('nghỉ') || rawStatusStr.includes('đóng') || rawStatusStr.includes('ngưng') || rawStatusStr.includes('closed') || rawStatusStr.includes('tam_nghi')) {
+        return {
+          isOpen: false,
+          isSuspended: true,
+          label: 'Tạm nghỉ',
+          subtext: 'Ngưng nhận lịch hẹn',
+          badgeClass: 'status-closed'
+        };
+      }
+
       // Mặc định: 08:30 - 21:30
       let openHour = 8, openMin = 30;
       let closeHour = 21, closeMin = 30;
@@ -107,7 +118,8 @@
         ? window.SalonUtils.formatImageUrl(rawImage)
         : (rawImage || '/DataPicture/ChiNhanh_Omni/CN1.jpg');
 
-      const opStatus = this.getOperatingStatus(hours);
+      const rawStatus = b.status || b.TrangThai || 'Hoạt động';
+      const opStatus = this.getOperatingStatus(hours, rawStatus);
 
       // URL Google Maps tìm kiếm trực tiếp địa chỉ chính xác
       const mapQuery = `${shortName}, ${address}`;
@@ -125,6 +137,7 @@
         district,
         phone,
         hours,
+        status: rawStatus,
         totalChairs,
         isFlagship,
         image,
@@ -233,11 +246,22 @@
 
             <!-- HANH DONG THUC TE: DAT LICH HEN & CHI DUONG (KHONG ICON AI THUA THAI) -->
             <div class="branch-actions-row">
-              <button type="button"
-                      class="branch-book-btn"
-                      onclick="${onBookClick}">
-                Đặt lịch hẹn
-              </button>
+              ${data.opStatus && data.opStatus.isSuspended ? `
+                <button type="button"
+                        class="branch-book-btn branch-book-btn-disabled"
+                        disabled
+                        style="background: rgba(255,255,255,0.08) !important; color: var(--text-muted, #71717A) !important; border: 1px solid var(--border-color, #27272a) !important; cursor: not-allowed !important; opacity: 0.6 !important;"
+                        title="Chi nhánh này hiện đang tạm nghỉ, không nhận đặt lịch hẹn"
+                        onclick="event.stopPropagation(); if (window.UICommon && window.UICommon.showToast) { window.UICommon.showToast('Chi nhánh [${data.shortName}] hiện đang tạm nghỉ, quý khách vui lòng chọn chi nhánh khác!', 'warning'); }">
+                  Tạm nghỉ
+                </button>
+              ` : `
+                <button type="button"
+                        class="branch-book-btn"
+                        onclick="${onBookClick}">
+                  Đặt lịch hẹn
+                </button>
+              `}
 
               <a href="${data.mapUrl}" 
                  target="_blank" 

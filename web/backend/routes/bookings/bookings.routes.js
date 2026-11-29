@@ -443,10 +443,20 @@ async function handleBookingRoutes(req, res, ctx) {
     });
 
     let cnId = booking.branchId || 'CN01';
-    const validBranch = await querySql('SELECT MaChiNhanh FROM ChiNhanh WHERE MaChiNhanh = ?', [cnId]);
-    if (!validBranch || validBranch.length === 0) {
-      const firstBranch = await querySql(`SELECT TOP 1 MaChiNhanh FROM ChiNhanh WHERE TrangThai = N'Hoạt động'`);
-      cnId = (firstBranch && firstBranch[0]) ? firstBranch[0].MaChiNhanh : 'CN01';
+    const branchCheck = await querySql('SELECT MaChiNhanh, TenChiNhanh, TrangThai FROM ChiNhanh WHERE MaChiNhanh = ?', [cnId]);
+    if (!branchCheck || branchCheck.length === 0) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'Chi nhánh không tồn tại trên hệ thống.' }));
+      return true;
+    }
+    const branchStatus = String(branchCheck[0].TrangThai || '').trim().toLowerCase();
+    if (branchStatus.includes('nghỉ') || branchStatus.includes('đóng') || branchStatus.includes('ngưng') || branchStatus.includes('closed')) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        success: false,
+        message: `Chi nhánh [${branchCheck[0].TenChiNhanh || cnId}] hiện đang tạm nghỉ, không thể nhận lịch hẹn. Quý khách vui lòng chọn chi nhánh khác!`
+      }));
+      return true;
     }
 
     let nvId = (booking.stylistId && String(booking.stylistId).toLowerCase() !== 'all' && String(booking.stylistId).toLowerCase() !== 'auto')
@@ -776,6 +786,19 @@ async function handleBookingRoutes(req, res, ctx) {
     let action = 'UPDATE_BOOKING_STATUS';
     let newStatus = 'Đã xác nhận';
     let afterData = {};
+
+    // BẢO TOÀN DỮ LIỆU: Khi lịch hẹn đã ở trạng thái Hoàn thành hoặc Đã hủy, tuyệt đối không cho phép sửa đổi sang trạng thái khác nữa!
+    const oldSt = (oldData.TrangThai || '').toLowerCase().trim();
+    const isOldFinal = oldSt === 'hoàn thành' || oldSt === 'completed' || oldSt === 'đã hoàn thành' ||
+                       oldSt === 'đã hủy' || oldSt === 'cancelled' || oldSt === 'hủy ca hẹn';
+    if (isOldFinal) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        success: false,
+        message: `Lịch hẹn #${id} hiện đã [${oldData.TrangThai}], không thể thay đổi trạng thái nữa để bảo toàn tính toàn vẹn dữ liệu!`
+      }));
+      return true;
+    }
 
     if (isCancel) {
       const prevSt = (oldData.TrangThai || '').toLowerCase().trim();

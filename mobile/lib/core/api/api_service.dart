@@ -114,8 +114,17 @@ class ApiService {
           .timeout(const Duration(seconds: 10));
       if (res.statusCode == 200) {
         final List data = jsonDecode(utf8.decode(res.bodyBytes));
-        allServices.addAll(data.map(
-            (json) => SalonService.fromJson(json as Map<String, dynamic>)));
+        for (final item in data) {
+          try {
+            if (item is Map<String, dynamic>) {
+              allServices.add(SalonService.fromJson(item));
+            } else if (item is Map) {
+              allServices.add(SalonService.fromJson(Map<String, dynamic>.from(item)));
+            }
+          } catch (itemErr) {
+            debugPrint('[ApiService] fetchServices parse item error: $itemErr');
+          }
+        }
       }
     } catch (e) {
       debugPrint('[ApiService] fetchServices error: $e');
@@ -127,11 +136,15 @@ class ApiService {
           .timeout(const Duration(seconds: 10));
       if (resCombo.statusCode == 200) {
         final List comboData = jsonDecode(utf8.decode(resCombo.bodyBytes));
-        allServices.addAll(comboData.map((json) {
-          final map = Map<String, dynamic>.from(json as Map);
-          map['isCombo'] = true;
-          return SalonService.fromJson(map);
-        }));
+        for (final item in comboData) {
+          try {
+            final map = Map<String, dynamic>.from(item as Map);
+            map['isCombo'] = true;
+            allServices.add(SalonService.fromJson(map));
+          } catch (comboErr) {
+            debugPrint('[ApiService] fetchCombos parse item error: $comboErr');
+          }
+        }
       }
     } catch (e) {
       debugPrint('[ApiService] fetchCombos error: $e');

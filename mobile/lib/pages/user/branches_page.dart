@@ -238,10 +238,15 @@ class _BranchesScreenState extends State<BranchesScreen> {
                           ],
                         ),
                       )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: filtered.length,
-                        itemBuilder: (context, idx) {
+                    : RefreshIndicator(
+                        color: AppTheme.accentGold,
+                        backgroundColor: AppTheme.surfaceCard,
+                        onRefresh: _loadBranches,
+                        child: ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(16),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, idx) {
                           final b = filtered[idx];
                           final isFlagship = b.id == 'CN01' || b.name.contains('Bến Thành') || b.name.contains('Q1');
 
@@ -295,18 +300,18 @@ class _BranchesScreenState extends State<BranchesScreen> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                         decoration: BoxDecoration(
-                                          color: AppTheme.charcoal.withValues(alpha: 0.9),
+                                          color: !b.isOpen ? const Color(0xFFDC2626) : AppTheme.charcoal.withValues(alpha: 0.9),
                                           borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: AppTheme.accentGold.withValues(alpha: 0.6)),
+                                          border: Border.all(color: !b.isOpen ? const Color(0xFFEF4444) : AppTheme.accentGold.withValues(alpha: 0.6)),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Icon(Icons.access_time_rounded, size: 14, color: AppTheme.accentGold),
+                                            Icon(!b.isOpen ? Icons.pause_circle_outline_rounded : Icons.access_time_rounded, size: 14, color: !b.isOpen ? Colors.white : AppTheme.accentGold),
                                             const SizedBox(width: 4),
                                             Text(
-                                              b.hours,
-                                              style: AppTheme.labelUppercase(color: AppTheme.textLight, fontSize: 9.5),
+                                              !b.isOpen ? 'TẠM NGHỈ' : b.hours,
+                                              style: AppTheme.labelUppercase(color: AppTheme.textLight, fontSize: 9.5, fontWeight: FontWeight.w700),
                                             ),
                                           ],
                                         ),
@@ -387,22 +392,37 @@ class _BranchesScreenState extends State<BranchesScreen> {
                                         height: 44,
                                         child: ElevatedButton.icon(
                                           style: ElevatedButton.styleFrom(
-                                            backgroundColor: AppTheme.accentGold,
-                                            foregroundColor: AppTheme.charcoal,
+                                            backgroundColor: !b.isOpen ? AppTheme.surfaceElevated : AppTheme.accentGold,
+                                            foregroundColor: !b.isOpen ? AppTheme.textMuted : AppTheme.charcoal,
                                             elevation: 0,
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            side: !b.isOpen ? BorderSide(color: AppTheme.borderColor) : null,
                                           ),
                                           onPressed: () {
+                                            if (!b.isOpen) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(
+                                                  content: Text('Chi nhánh "${b.name}" hiện đang tạm nghỉ, quý khách vui lòng chọn chi nhánh khác!'),
+                                                  backgroundColor: AppTheme.charcoal,
+                                                  behavior: SnackBarBehavior.floating,
+                                                ),
+                                              );
+                                              return;
+                                            }
                                             Navigator.of(context).push(
                                               MaterialPageRoute(
                                                 builder: (_) => BookingScreen(preselectedBranchId: b.id),
                                               ),
                                             );
                                           },
-                                          icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                                          label: const Text(
-                                            'Đặt Lịch Tại Chi Nhánh Này',
-                                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                                          icon: Icon(!b.isOpen ? Icons.do_not_disturb_on_outlined : Icons.calendar_month_rounded, size: 18),
+                                          label: Text(
+                                            !b.isOpen ? 'Tạm Nghỉ — Ngưng Nhận Lịch' : 'Đặt Lịch Tại Chi Nhánh Này',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13.5,
+                                              color: !b.isOpen ? AppTheme.textMuted : AppTheme.charcoal,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -414,6 +434,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
                           );
                         },
                       ),
+                    ),
           ),
         ],
       ),

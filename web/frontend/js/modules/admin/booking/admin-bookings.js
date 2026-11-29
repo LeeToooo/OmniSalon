@@ -453,10 +453,12 @@
         const bDate = b.date || b.bookingDate;
         const bTime = (b.timeSlot || '00:00').trim();
         const statusInfo = SalonUtils.formatBookingStatus(b.status);
-        const isConfirmed = (b.status || '').toLowerCase() === 'confirmed';
-        const isWaiting = (b.status || '').toLowerCase() === 'waiting' || (b.status || '').toLowerCase() === 'chờ vào ghế';
-        const isInProgress = (b.status || '').toLowerCase() === 'in_progress';
-        const isCompleted = (b.status || '').toLowerCase() === 'completed';
+        const rawStatus = (b.status || '').toLowerCase().trim();
+        const isConfirmed = rawStatus === 'confirmed' || rawStatus === 'đã xác nhận';
+        const isWaiting = rawStatus === 'waiting' || rawStatus === 'chờ vào ghế';
+        const isInProgress = rawStatus === 'in_progress' || rawStatus === 'đang phục vụ';
+        const isCompleted = rawStatus === 'completed' || rawStatus === 'hoàn thành' || rawStatus === 'đã hoàn thành';
+        const isCancelled = rawStatus === 'cancelled' || rawStatus === 'đã hủy' || rawStatus === 'hủy ca hẹn' || rawStatus === 'huy ca hen';
         const isNearest = (b.id === nearestBookingId);
         const isPast = (bDate < todayStr) || (bDate === todayStr && bTime < nowTime && isConfirmed);
         const isToday = (bDate === todayStr);
@@ -497,7 +499,7 @@
                       </td>
                       <td style="white-space: nowrap;">
                         <div style="display: flex; gap: 4px; align-items: center; white-space: nowrap;">
-                          ${!isToday && !isInProgress && !isCompleted && !isWaiting ? `
+                          ${!isToday && isConfirmed && !isInProgress && !isCompleted && !isWaiting && !isCancelled ? `
                             <button class="btn-submit-terracotta" style="padding: 3px 6px; font-size: 10px; background: #f59e0b; border-color: #f59e0b; color: #000; font-weight: 700; white-space: nowrap;" 
                                     onclick="AdminWeb.checkinWaitingEarlyToday('${b.id}')" title="Khách đặt ngày ${SalonUtils.formatDate(bDate)} nhưng hôm nay tới chờ ghế">
                               Chờ Hôm Nay
@@ -544,14 +546,25 @@
                             </button>
                           ` : ''}
 
-                          <select class="table-select-filter" style="padding: 3px 6px; font-size: 10.5px; white-space: nowrap; max-width: 110px;" 
-                                  onchange="AdminWeb.updateBookingStatus('${b.id}', this.value)">
-                            <option value="Confirmed" ${isConfirmed ? 'selected' : ''}>Đã xác nhận</option>
-                            <option value="Waiting" ${isWaiting ? 'selected' : ''}>Chờ vào ghế</option>
-                            <option value="In_Progress" ${isInProgress ? 'selected' : ''}>Đang phục vụ</option>
-                            <option value="Completed" ${isCompleted ? 'selected' : ''}>Đã hoàn thành</option>
-                            <option value="Cancelled" ${(b.status || '').toLowerCase() === 'cancelled' ? 'selected' : ''}>Hủy ca hẹn</option>
-                          </select>
+                          ${isCompleted ? `
+                            <span style="display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background-color: #ECFDF5 !important; color: #047857 !important; border: 1px solid #6EE7B7 !important; white-space: nowrap;" title="Lịch hẹn đã hoàn thành, không thể sửa đổi trạng thái để bảo toàn dữ liệu">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                              Đã hoàn thành
+                            </span>
+                          ` : (isCancelled ? `
+                            <span style="display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 14px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background-color: #FEF2F2 !important; color: #DC2626 !important; border: 1px solid #FECACA !important; white-space: nowrap;" title="Lịch hẹn đã hủy ca, không thể sửa đổi trạng thái để bảo toàn dữ liệu">
+                              Đã hủy
+                            </span>
+                          ` : `
+                            <select class="table-select-filter" style="padding: 3px 6px; font-size: 10.5px; white-space: nowrap; max-width: 110px;" 
+                                    onchange="AdminWeb.updateBookingStatus('${b.id}', this.value)">
+                              <option value="Confirmed" ${isConfirmed ? 'selected' : ''}>Đã xác nhận</option>
+                              <option value="Waiting" ${isWaiting ? 'selected' : ''}>Chờ vào ghế</option>
+                              <option value="In_Progress" ${isInProgress ? 'selected' : ''}>Đang phục vụ</option>
+                              <option value="Completed">Đã hoàn thành</option>
+                              <option value="Cancelled">Hủy ca hẹn</option>
+                            </select>
+                          `)}
                         </div>
                       </td>
                       <td style="white-space: nowrap;">
@@ -597,9 +610,12 @@
         const bDate = b.date || b.bookingDate;
         const isToday = (bDate === todayStr);
         const isTomorrow = (new Date(bDate).getDate() === new Date(todayStr).getDate() + 1);
-        const isDone = (b.status || '').toLowerCase() === 'completed';
-        const isInProg = (b.status || '').toLowerCase() === 'in_progress';
-        const isWaiting = (b.status || '').toLowerCase() === 'waiting' || (b.status || '').toLowerCase() === 'chờ vào ghế';
+        const rawStatus = (b.status || '').toLowerCase().trim();
+        const isDone = rawStatus === 'completed' || rawStatus === 'hoàn thành' || rawStatus === 'đã hoàn thành';
+        const isCancelled = rawStatus === 'cancelled' || rawStatus === 'đã hủy' || rawStatus === 'hủy ca hẹn' || rawStatus === 'huy ca hen';
+        const isInProg = rawStatus === 'in_progress' || rawStatus === 'đang phục vụ';
+        const isWaiting = rawStatus === 'waiting' || rawStatus === 'chờ vào ghế';
+        const isConf = rawStatus === 'confirmed' || rawStatus === 'đã xác nhận';
 
         return `
                   <div class="quick-customer-card ${isToday ? 'today-card' : ''} ${isWaiting ? 'waiting-card' : ''}" style="background: var(--surface-card); border: 1.5px solid ${isToday ? '#f59e0b' : (isWaiting ? '#f59e0b' : 'var(--border-color)')}; border-radius: 12px; padding: 14px 16px;">
@@ -618,7 +634,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--border-color); padding-top: 8px; margin-top: 8px; flex-wrap: wrap; gap: 8px;">
                       <span style="font-size: 14px; font-weight: 800; color: #f59e0b;">${SalonUtils.formatCurrency(b.totalPrice)}</span>
                       <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        ${!isToday && !isDone && !isInProg && !isWaiting ? `
+                        ${!isToday && isConf && !isDone && !isInProg && !isWaiting && !isCancelled ? `
                           <button class="btn-submit-terracotta" style="padding: 5px 10px; font-size: 11px; background: #f59e0b; border-color: #f59e0b; color: #000; font-weight: 700;" 
                                   onclick="AdminWeb.checkinWaitingEarlyToday('${b.id}')" title="Khách đặt ngày ${SalonUtils.formatDate(bDate)} nhưng tới sớm hôm nay, đưa vào danh sách chờ">
                             Chờ Hôm Nay
@@ -629,7 +645,7 @@
                           </button>
                         ` : ''}
 
-                        ${isToday && !isInProg && !isDone && !isWaiting ? `
+                        ${isToday && isConf && !isInProg && !isDone && !isWaiting && !isCancelled ? `
                           <button class="btn-submit-terracotta" style="padding: 5px 10px; font-size: 11px; background: #f59e0b; border-color: #f59e0b; color: #000; font-weight: 700;" 
                                   onclick="AdminWeb.checkinBookingWaiting('${b.id}')" title="Khách đã có mặt tại sảnh, xếp vào danh sách chờ ghế">
                             Chờ Vào Ghế
@@ -666,6 +682,9 @@
                                   onclick="AdminWeb.loadBookingToPos('${b.id}')" title="Xuất hóa đơn tại Quầy POS">
                             💳 Xuất HĐ
                           </button>
+                        ` : ''}
+                        ${isCancelled ? `
+                          <span style="font-size: 12px; color: #ef4444; font-weight: 700;">Đã hủy ca hẹn</span>
                         ` : ''}
                       </div>
                     </div>
@@ -751,6 +770,20 @@
 
     async checkinEarlyToday(bookingId) {
       if (!bookingId) return;
+      const b0 = (window.store && typeof window.store.getBookings === 'function')
+        ? (window.store.getBookings() || []).find(item => item.id === bookingId || item.bookingCode === bookingId)
+        : null;
+      if (b0) {
+        const curSt = (b0.status || '').toLowerCase().trim();
+        if (curSt === 'completed' || curSt === 'hoàn thành' || curSt === 'đã hoàn thành' ||
+            curSt === 'cancelled' || curSt === 'đã hủy' || curSt === 'hủy ca hẹn') {
+          if (window.UICommon) {
+            window.UICommon.showToast(`Lịch hẹn #${bookingId} đã ở trạng thái [${b0.status}], không thể chuyển phục vụ ngay!`, 'warning');
+          }
+          this.refreshBookingsTable();
+          return;
+        }
+      }
       if (window.store && typeof window.store.checkinBookingEarlyToday === 'function') {
         const b = await window.store.checkinBookingEarlyToday(bookingId);
         if (b && window.UICommon) {
@@ -764,6 +797,20 @@
 
     async checkinWaitingEarlyToday(bookingId) {
       if (!bookingId) return;
+      const b0 = (window.store && typeof window.store.getBookings === 'function')
+        ? (window.store.getBookings() || []).find(item => item.id === bookingId || item.bookingCode === bookingId)
+        : null;
+      if (b0) {
+        const curSt = (b0.status || '').toLowerCase().trim();
+        if (curSt === 'completed' || curSt === 'hoàn thành' || curSt === 'đã hoàn thành' ||
+            curSt === 'cancelled' || curSt === 'đã hủy' || curSt === 'hủy ca hẹn') {
+          if (window.UICommon) {
+            window.UICommon.showToast(`Lịch hẹn #${bookingId} đã ở trạng thái [${b0.status}], không thể chuyển sang chờ ghế!`, 'warning');
+          }
+          this.refreshBookingsTable();
+          return;
+        }
+      }
       if (window.store && typeof window.store.checkinWaitingEarlyToday === 'function') {
         const b = await window.store.checkinWaitingEarlyToday(bookingId);
         if (b && window.UICommon) {
@@ -777,6 +824,20 @@
 
     async checkinBookingWaiting(bookingId) {
       if (!bookingId) return;
+      const b0 = (window.store && typeof window.store.getBookings === 'function')
+        ? (window.store.getBookings() || []).find(item => item.id === bookingId || item.bookingCode === bookingId)
+        : null;
+      if (b0) {
+        const curSt = (b0.status || '').toLowerCase().trim();
+        if (curSt === 'completed' || curSt === 'hoàn thành' || curSt === 'đã hoàn thành' ||
+            curSt === 'cancelled' || curSt === 'đã hủy' || curSt === 'hủy ca hẹn') {
+          if (window.UICommon) {
+            window.UICommon.showToast(`Lịch hẹn #${bookingId} đã ở trạng thái [${b0.status}], không thể xếp vào sảnh chờ!`, 'warning');
+          }
+          this.refreshBookingsTable();
+          return;
+        }
+      }
       if (window.store && typeof window.store.checkinBookingWaiting === 'function') {
         await window.store.checkinBookingWaiting(bookingId);
       } else {
@@ -793,12 +854,32 @@
     async updateBookingStatus(bookingId, newStatus) {
       if (!bookingId || !newStatus) return;
 
+      const currentBooking = (window.store && typeof window.store.getBookings === 'function')
+        ? (window.store.getBookings() || []).find(item => item.id === bookingId || item.bookingCode === bookingId)
+        : null;
+      if (currentBooking) {
+        const curSt = (currentBooking.status || '').toLowerCase().trim();
+        const isFinished = curSt === 'completed' || curSt === 'hoàn thành' || curSt === 'đã hoàn thành' ||
+                           curSt === 'cancelled' || curSt === 'đã hủy' || curSt === 'hủy ca hẹn';
+        if (isFinished) {
+          if (window.UICommon) {
+            window.UICommon.showToast(`Lịch hẹn #${bookingId} đã ở trạng thái [${currentBooking.status}], không thể chỉnh sửa trạng thái để bảo toàn dữ liệu!`, 'warning');
+          }
+          this.refreshBookingsTable();
+          return;
+        }
+      }
+
       if (newStatus === 'Cancelled') {
         this.openCancelBookingModal(bookingId);
         return;
       }
 
-      await window.store.updateBookingStatus(bookingId, newStatus);
+      const updateRes = await window.store.updateBookingStatus(bookingId, newStatus);
+      if (updateRes === false) {
+        this.refreshBookingsTable();
+        return;
+      }
 
       if (window.UICommon) {
         const statusMap = {
@@ -821,6 +902,19 @@
       const b = (window.store && typeof window.store.getBookings === 'function')
         ? (window.store.getBookings() || []).find(item => item.id === bookingId || item.bookingCode === bookingId)
         : null;
+      if (b) {
+        const curSt = (b.status || '').toLowerCase().trim();
+        if (curSt === 'completed' || curSt === 'hoàn thành' || curSt === 'đã hoàn thành') {
+          if (window.UICommon) window.UICommon.showToast(`Lịch hẹn #${bookingId} đã hoàn thành, không thể hủy ca!`, 'warning');
+          this.refreshBookingsTable();
+          return;
+        }
+        if (curSt === 'cancelled' || curSt === 'đã hủy' || curSt === 'hủy ca hẹn') {
+          if (window.UICommon) window.UICommon.showToast(`Lịch hẹn #${bookingId} đã ở trạng thái hủy từ trước!`, 'warning');
+          this.refreshBookingsTable();
+          return;
+        }
+      }
       const customerName = b ? (b.customerName || b.HoTenKH || 'Khách Vãng Lai') : 'Khách Vãng Lai';
       const customerPhone = b ? (b.phone || b.customerPhone || b.SoDienThoai || '') : '';
       const serviceName = b ? (b.serviceName || b.TenDichVu || 'Dịch vụ Barber') : 'Dịch vụ Barber';

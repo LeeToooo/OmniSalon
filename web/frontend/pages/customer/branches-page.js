@@ -444,6 +444,20 @@
     },
 
     selectBranchAndBook(branchId) {
+      const branches = (window.store && typeof window.store.getBranches === 'function')
+        ? window.store.getBranches()
+        : [];
+      const branch = branches.find(b => String(b.id || b.MaChiNhanh) === String(branchId));
+      const bStatus = String(branch?.status || branch?.TrangThai || '').trim().toLowerCase();
+      if (bStatus.includes('nghỉ') || bStatus.includes('đóng') || bStatus.includes('ngưng') || bStatus.includes('closed')) {
+        if (window.UICommon && typeof window.UICommon.showToast === 'function') {
+          window.UICommon.showToast(`Chi nhánh [${branch?.name || branchId}] hiện đang tạm nghỉ, không thể nhận lịch hẹn. Quý khách vui lòng chọn chi nhánh đang hoạt động!`, 'warning');
+        } else {
+          alert(`Chi nhánh [${branch?.name || branchId}] hiện đang tạm nghỉ, vui lòng chọn chi nhánh khác!`);
+        }
+        return false;
+      }
+
       if (window.store && typeof window.store.setSelectedBranch === 'function') {
         window.store.setSelectedBranch(branchId);
       }
